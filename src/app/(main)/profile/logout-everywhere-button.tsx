@@ -1,6 +1,7 @@
 "use client";
 
 import { LoadingButton } from "@/components/loading-button";
+import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -10,7 +11,9 @@ export function LogoutEverywhereButton() {
   const router = useRouter();
 
   async function handleLogoutEverywhere() {
-    // TODO: Handle logout everywhere
+    setLoading(true);
+    await authClient.signOut();
+    router.push("/sign-in");
   }
 
   return (

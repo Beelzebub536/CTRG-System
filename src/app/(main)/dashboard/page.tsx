@@ -8,17 +8,21 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { UserAvatar } from "@/components/user-avatar";
+import { getServerSession, ExtendedUser } from "@/lib/get-session";
 import { format } from "date-fns";
 import { CalendarDaysIcon, MailIcon, ShieldIcon, UserIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { unauthorized } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-export default function DashboardPage() {
-  // TODO: Check for authentication
+export default async function DashboardPage() {
+  const session = await getServerSession();
+  const user = session?.user as ExtendedUser;
+  if (!user) unauthorized();
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-12">
@@ -29,23 +33,18 @@ export default function DashboardPage() {
             Welcome back! Here&apos;s your account overview.
           </p>
         </div>
-        {/* TODO: Use actual user data */}
-        <EmailVerificationAlert />
-        <ProfileInformation />
+        {!user.emailVerified && <EmailVerificationAlert />}
+        <ProfileInformation user={user} />
       </div>
     </main>
   );
 }
 
-function ProfileInformation() {
-  // TODO: Render real user info
-  const user = {
-    name: "John Doe",
-    email: "john.doe@example.com",
-    image: undefined,
-    role: "admin",
-    createdAt: new Date(),
-  };
+interface ProfileInformationProps{
+  user: ExtendedUser;
+}
+
+function ProfileInformation({user}: ProfileInformationProps) {
 
   return (
     <Card>
@@ -66,12 +65,12 @@ function ProfileInformation() {
               image={user.image}
               className="size-32 sm:size-24"
             />
-            {user.role && (
-              <Badge>
+              {user.roles?.map((role: string) => (
+              <Badge key={role}>
                 <ShieldIcon className="size-3" />
-                {user.role}
+                {role}
               </Badge>
-            )}
+            ))}
           </div>
 
           <div className="flex-1 space-y-4">

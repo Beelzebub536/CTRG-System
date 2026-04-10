@@ -3,14 +3,19 @@ import { EmailForm } from "./email-form";
 import { LogoutEverywhereButton } from "./logout-everywhere-button";
 import { PasswordForm } from "./password-form";
 import { ProfileDetailsForm } from "./profile-details-form";
+import { ExtendedUser, getServerSession } from "@/lib/get-session";
+import { unauthorized } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Profile",
 };
 
-export default function ProfilePage() {
-  // TODO: Check for authentication
-
+export default async function ProfilePage() {
+  const session = await getServerSession();
+  const user = session?.user as ExtendedUser;
+  if (!user) {
+    unauthorized();
+  }
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-12">
       <div className="space-y-6">
@@ -25,7 +30,7 @@ export default function ProfilePage() {
             <ProfileDetailsForm />
           </div>
           <div className="flex-1 space-y-6">
-            <EmailForm currentEmail="john.doe@example.com" />
+            <EmailForm currentEmail={user.email} />
             <PasswordForm />
             <LogoutEverywhereButton />
           </div>

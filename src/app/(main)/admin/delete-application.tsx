@@ -1,46 +1,22 @@
-"use client";
+"use server";
+import prisma from "@/lib/prisma";
+import { getAbility } from "@/lib/casl/get-ability";
+import { getServerSession } from "@/lib/get-session";
 
-import { LoadingButton } from "@/components/loading-button";
-import { useTransition } from "react";
-import { toast } from "sonner";
-import { deleteApplication } from "./actions";
+export async function deleteApplication(proposalId: string) {
+  const ability = await getAbility();
+  if (!ability?.can("delete", "Proposal")) throw new Error("Forbidden");
 
-export function DeleteApplication() {
-  const [isPending, startTransition] = useTransition();
+  const session = await getServerSession();
 
-  async function handleDeleteApplication() {
-    startTransition(async () => {
-      try {
-        await deleteApplication();
-        toast.success("Application deletion authorized successfully");
-      } catch (error) {
-        console.error(error);
-        toast.error("Something went wrong");
-      }
-    });
-  }
+  await prisma.proposal.update({
+    where: { id: proposalId },
+    data: {
+      isDeleted: true,
+      deletedAt: new Date(),
+      deletedByUserId: session?.user.id,
+    },
+  });
 
-  return (
-    <div className="max-w-md">
-      <div className="border-destructive/20 bg-destructive/5 rounded-lg border p-4">
-        <div className="space-y-3">
-          <div>
-            <h2 className="text-destructive font-medium">Delete Application</h2>
-            <p className="text-muted-foreground text-sm">
-              This action will delete the entire application. This cannot be
-              undone.
-            </p>
-          </div>
-          <LoadingButton
-            loading={isPending}
-            onClick={handleDeleteApplication}
-            variant="destructive"
-            className="w-full"
-          >
-            Delete Application
-          </LoadingButton>
-        </div>
-      </div>
-    </div>
-  );
+  return { success: true };
 }
