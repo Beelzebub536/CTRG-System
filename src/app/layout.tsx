@@ -35,16 +35,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {/* HEADER */}
-          <nav className="bg-[#061742] text-white shadow-md">
-            <div className="max-w-7xl mx-auto px-8 py-5 flex items-center gap-5">
-              <img src="/nsu-logo.png" className="h-20 w-auto" />
-              <span className="text-2xl font-bold">
-                CTRG Application System
-              </span>
-            </div>
-          </nav>
-
+          
           {/* MAIN CONTENT */}
           <main className="min-h-screen bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100">
             {children}
@@ -109,46 +100,3 @@ export default function RootLayout({
     </html>
   );
 }
-
-
-// import { Toaster } from "@/components/ui/sonner";
-// import type { Metadata } from "next";
-// import { ThemeProvider } from "next-themes";
-// import { Outfit } from "next/font/google";
-// import "./globals.css";
-
-// const outfit = Outfit({
-//   variable: "--font-outfit",
-//   subsets: ["latin"],
-// });
-
-// export const metadata: Metadata = {
-//   title: {
-//     template: "%s | Better-Auth Tutorial",
-//     absolute: "Better-Auth Tutorial by Coding in Flow",
-//   },
-//   description:
-//     "Learn how to handle authentication in Next.js using Better-Auth with this tutorial by Coding in Flow",
-// };
-
-// export default function RootLayout({
-//   children,
-// }: Readonly<{
-//   children: React.ReactNode;
-// }>) {
-//   return (
-//     <html lang="en" suppressHydrationWarning>
-//       <body className={`${outfit.className} antialiased`}>
-//         <ThemeProvider
-//           attribute="class"
-//           defaultTheme="system"
-//           enableSystem
-//           disableTransitionOnChange
-//         >
-//           {children}
-//           <Toaster />
-//         </ThemeProvider>
-//       </body>
-//     </html>
-//   );
-// }

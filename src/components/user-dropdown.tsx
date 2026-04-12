@@ -1,10 +1,8 @@
 "use client";
 
-import { LogOutIcon, ShieldIcon, UserIcon } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Button } from "./ui/button";
+import { authClient } from "@/lib/auth-client";
+import { UserAvatar } from "@/components/user-avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,60 +10,85 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu";
+import { LogOutIcon, ShieldIcon, UserIcon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
 
-export function UserDropdown() {
-  // TODO: Render real user info
-  const user = {
-    name: "John Doe",
-    email: "john.doe@example.com",
-    image: undefined,
-    role: "admin",
+type UserDropdownProps = {
+  user: {
+    name?: string | null;
+    email: string;
+    image?: string | null;
+    roles: string[];
   };
+};
+
+function getRoleHome(roles: string[]) {
+  if (roles.includes("SRC_CHAIR")) return "/admin/dashboard";
+  if (roles.includes("PI")) return "/pi/dashboard";
+  if (roles.includes("REVIEWER")) return "/reviewer/dashboard";
+  return "/dashboard";
+}
+
+export function UserDropdown({ user }: UserDropdownProps) {
+  const displayName = user.name?.trim() || user.email;
+  const showAdmin = user.roles.includes("SRC_CHAIR");
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline">
-          {user.image ? (
-            <Image
-              src={user.image}
-              alt={user.name}
-              width={16}
-              height={16}
-              className="rounded-full object-cover"
-            />
-          ) : (
-            <UserIcon />
-          )}
-          <span className="max-w-[12rem] truncate">{user.name}</span>
+        <Button variant="outline" className="max-w-[240px] gap-2">
+          <UserAvatar
+            name={displayName}
+            image={user.image}
+            className="size-6"
+          />
+          <span className="truncate">{displayName}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="space-y-1">
+          <div className="truncate font-medium">{displayName}</div>
+          <div className="text-muted-foreground truncate text-xs font-normal">
+            {user.email}
+          </div>
+          <div className="text-muted-foreground text-xs">
+            {user.roles.join(" • ")}
+          </div>
+        </DropdownMenuLabel>
+
         <DropdownMenuSeparator />
+
         <DropdownMenuItem asChild>
-          <Link href="/profile">
-            <UserIcon className="size-4" /> <span>Profile</span>
+          <Link href={getRoleHome(user.roles)}>
+            <UserIcon className="size-4" />
+            <span>Go to dashboard</span>
           </Link>
         </DropdownMenuItem>
-        {/* TODO: Hide admin item for non-admin users */}
-        <AdminItem />
+
+        <DropdownMenuItem asChild>
+          <Link href="/profile">
+            <UserIcon className="size-4" />
+            <span>Profile</span>
+          </Link>
+        </DropdownMenuItem>
+
+        {showAdmin && (
+          <DropdownMenuItem asChild>
+            <Link href="/admin/dashboard">
+              <ShieldIcon className="size-4" />
+              <span>SRC Chair panel</span>
+            </Link>
+          </DropdownMenuItem>
+        )}
+
+        <DropdownMenuSeparator />
         <SignOutItem />
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function AdminItem() {
-  return (
-    <DropdownMenuItem asChild>
-      <Link href="/admin">
-        <ShieldIcon className="size-4" /> <span>Admin</span>
-      </Link>
-    </DropdownMenuItem>
   );
 }
 
@@ -74,17 +97,24 @@ function SignOutItem() {
 
   async function handleSignOut() {
     const { error } = await authClient.signOut();
+
     if (error) {
-      toast.error(error.message || "Something went wrong");
-    } else {
-      toast.success("Signed out successfully");
-      router.push("/sign-in");
+      toast.error(error.message || "Failed to sign out");
+      return;
     }
+
+    document.cookie =
+      "activeRole=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
+
+    toast.success("Signed out");
+    router.push("/sign-in");
+    router.refresh();
   }
 
   return (
     <DropdownMenuItem onClick={handleSignOut}>
-      <LogOutIcon className="size-4" /> <span>Sign out</span>
+      <LogOutIcon className="size-4" />
+      <span>Sign out</span>
     </DropdownMenuItem>
   );
 }

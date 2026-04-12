@@ -100,9 +100,7 @@ export default function AdminReportsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/admin/dashboard" className="text-sm underline">
-            ← Dashboard
-          </Link>
+          
           <h1 className="mt-1 text-2xl font-bold">Reports</h1>
         </div>
         <button

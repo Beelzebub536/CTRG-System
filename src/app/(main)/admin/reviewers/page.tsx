@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -35,13 +36,10 @@ export default function AdminReviewersPage() {
   const [msg, setMsg] = useState("");
   const [errMsg, setErrMsg] = useState("");
 
-  // Form state
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  // ─── Data ────────────────────────────────────────────────────────────────────
 
   const load = async () => {
     setLoading(true);
@@ -55,8 +53,6 @@ export default function AdminReviewersPage() {
     load();
   }, []);
 
-  // ─── Actions ─────────────────────────────────────────────────────────────────
-
   const flash = (ok: boolean, message: string) => {
     if (ok) {
       setMsg(message);
@@ -68,9 +64,12 @@ export default function AdminReviewersPage() {
   };
 
   const handleSubmit = async () => {
-    if (!form.name.trim() || !form.email.trim())
+    if (!form.name.trim() || !form.email.trim()) {
       return flash(false, "Name and email are required");
+    }
+
     setSubmitting(true);
+
     const body: any = {
       name: form.name.trim(),
       email: form.email.trim(),
@@ -82,6 +81,7 @@ export default function AdminReviewersPage() {
       maxReviewLoad: form.maxReviewLoad,
       isCurrentlyActive: form.isCurrentlyActive,
     };
+
     if (editingId) body.userId = editingId;
 
     const res = await fetch("/api/admin/reviewer", {
@@ -89,14 +89,17 @@ export default function AdminReviewersPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+
     const d = await res.json();
     flash(res.ok, d.message ?? d.error ?? "Error");
+
     if (res.ok) {
       setForm(EMPTY_FORM);
       setEditingId(null);
       setShowForm(false);
       load();
     }
+
     setSubmitting(false);
   };
 
@@ -128,6 +131,7 @@ export default function AdminReviewersPage() {
         isCurrentlyActive: !r.isCurrentlyActive,
       }),
     });
+
     const d = await res.json();
     flash(res.ok, d.message ?? d.error ?? "Error");
     if (res.ok) load();
@@ -140,75 +144,106 @@ export default function AdminReviewersPage() {
     setErrMsg("");
   };
 
-  // ─── Render ───────────────────────────────────────────────────────────────────
+  const totalAssignments = reviewers.reduce(
+    (sum, r) => sum + r.workload.totalAssigned,
+    0,
+  );
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-8">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <Link href="/admin/dashboard" className="text-sm underline">
-            ← Dashboard
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold">Reviewers</h1>
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight text-[#061742] dark:text-white">
+            Reviewers
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Manage reviewer profiles, workload, and availability.
+          </p>
         </div>
+
         {!showForm && (
           <button
             onClick={() => setShowForm(true)}
-            className="bg-primary text-primary-foreground rounded px-4 py-2 text-sm"
+            className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
           >
             + Add Reviewer
           </button>
         )}
       </div>
 
-      {/* Flash messages */}
       {msg && (
-        <div className="rounded border border-green-300 bg-green-50 p-3 text-sm text-green-800">
-          ✓ {msg}
-        </div>
-      )}
-      {errMsg && (
-        <div className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700">
-          ✗ {errMsg}
+        <div className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">
+          {msg}
         </div>
       )}
 
-      {/* Add / Edit Form */}
+      {errMsg && (
+        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+          {errMsg}
+        </div>
+      )}
+
       {showForm && (
-        <section className="space-y-3 rounded border border-blue-200 bg-blue-50/30 p-4">
-          <h2 className="font-semibold">
-            {editingId ? "Edit Reviewer" : "Add New Reviewer"}
-          </h2>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { label: "Full Name *", key: "name", type: "text", placeholder: "Dr. Jane Smith" },
-              { label: "Email *", key: "email", type: "email", placeholder: "jsmith@nsu.edu.bd" },
-              { label: "Department", key: "department", type: "text", placeholder: "Computer Science" },
-              {
-                label: "Expertise (comma-separated)",
-                key: "expertise",
-                type: "text",
-                placeholder: "Machine Learning, Data Science",
-              },
-            ].map(({ label, key, type, placeholder }) => (
-              <div key={key}>
-                <label className="mb-0.5 block text-xs font-medium">{label}</label>
-                <input
-                  type={type}
-                  placeholder={placeholder}
-                  value={(form as any)[key]}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, [key]: e.target.value }))
-                  }
-                  className="w-full rounded border px-3 py-1.5 text-sm"
-                />
-              </div>
-            ))}
-            <div>
-              <label className="mb-0.5 block text-xs font-medium">
-                Max Review Load
-              </label>
+        <section className="rounded-xl border border-blue-200 bg-card p-5 shadow-sm dark:border-blue-500/20">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold text-foreground">
+              {editingId ? "Edit Reviewer" : "Add New Reviewer"}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Enter reviewer information and workload capacity.
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Full Name *">
+              <input
+                type="text"
+                placeholder="Dr. Jane Smith"
+                value={form.name}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, name: e.target.value }))
+                }
+                className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              />
+            </Field>
+
+            <Field label="Email *">
+              <input
+                type="email"
+                placeholder="jsmith@nsu.edu.bd"
+                value={form.email}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, email: e.target.value }))
+                }
+                className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              />
+            </Field>
+
+            <Field label="Department">
+              <input
+                type="text"
+                placeholder="Computer Science"
+                value={form.department}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, department: e.target.value }))
+                }
+                className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              />
+            </Field>
+
+            <Field label="Expertise (comma-separated)">
+              <input
+                type="text"
+                placeholder="Machine Learning, Data Science"
+                value={form.expertise}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, expertise: e.target.value }))
+                }
+                className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              />
+            </Field>
+
+            <Field label="Max Review Load">
               <input
                 type="number"
                 min={1}
@@ -220,34 +255,43 @@ export default function AdminReviewersPage() {
                     maxReviewLoad: parseInt(e.target.value) || 5,
                   }))
                 }
-                className="w-full rounded border px-3 py-1.5 text-sm"
+                className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
               />
-            </div>
-            <div className="flex items-center gap-2 self-end pb-1">
-              <input
-                type="checkbox"
-                id="activeCheck"
-                checked={form.isCurrentlyActive}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, isCurrentlyActive: e.target.checked }))
-                }
-              />
-              <label htmlFor="activeCheck" className="text-sm">
+            </Field>
+
+            <div className="flex items-end">
+              <label className="flex items-center gap-3 rounded-md border border-border bg-background px-4 py-3 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={form.isCurrentlyActive}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      isCurrentlyActive: e.target.checked,
+                    }))
+                  }
+                />
                 Currently Active
               </label>
             </div>
           </div>
-          <div className="flex gap-2">
+
+          <div className="mt-5 flex gap-3">
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="bg-primary text-primary-foreground rounded px-4 py-1.5 text-sm disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-50"
             >
-              {submitting ? "Saving..." : editingId ? "Save Changes" : "Add Reviewer"}
+              {submitting
+                ? "Saving..."
+                : editingId
+                  ? "Save Changes"
+                  : "Add Reviewer"}
             </button>
+
             <button
               onClick={cancelForm}
-              className="rounded border px-4 py-1.5 text-sm"
+              className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground"
             >
               Cancel
             </button>
@@ -255,45 +299,42 @@ export default function AdminReviewersPage() {
         </section>
       )}
 
-      {/* Summary */}
       {!loading && (
-        <div className="flex gap-4 text-sm text-muted-foreground">
-          <span>
-            <b className="text-foreground">{reviewers.length}</b> total reviewers
-          </span>
-          <span>
-            <b className="text-foreground">
-              {reviewers.filter((r) => r.isCurrentlyActive).length}
-            </b>{" "}
-            active
-          </span>
-          <span>
-            <b className="text-foreground">
-              {reviewers.reduce((s, r) => s + r.workload.totalAssigned, 0)}
-            </b>{" "}
-            total assignments
-          </span>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <SummaryCard
+            label="Total Reviewers"
+            value={String(reviewers.length)}
+          />
+          <SummaryCard
+            label="Active Reviewers"
+            value={String(reviewers.filter((r) => r.isCurrentlyActive).length)}
+          />
+          <SummaryCard
+            label="Total Assignments"
+            value={String(totalAssignments)}
+          />
         </div>
       )}
 
-      {/* Table */}
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading reviewers...</p>
+        <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground shadow-sm">
+          Loading reviewers...
+        </div>
       ) : reviewers.length === 0 ? (
-        <div className="rounded border p-8 text-center text-muted-foreground">
+        <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground shadow-sm">
           <p>No reviewers yet.</p>
           <button
             onClick={() => setShowForm(true)}
-            className="mt-2 text-sm underline"
+            className="mt-3 inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
           >
             Add the first reviewer
           </button>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border text-sm">
-            <thead className="bg-muted">
-              <tr>
+        <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+          <table className="w-full min-w-[1200px] text-sm">
+            <thead className="bg-muted/50">
+              <tr className="border-b">
                 {[
                   "Name",
                   "Email",
@@ -308,29 +349,36 @@ export default function AdminReviewersPage() {
                 ].map((h) => (
                   <th
                     key={h}
-                    className="border px-3 py-2 text-left text-xs font-medium"
+                    className="px-4 py-4 text-left text-sm font-semibold text-foreground"
                   >
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
+
             <tbody>
               {reviewers.map((r) => (
                 <tr
                   key={r.userId}
-                  className={`border-b ${!r.isCurrentlyActive ? "opacity-50" : "hover:bg-accent/30"}`}
+                  className={`border-b transition-colors hover:bg-accent/30 ${
+                    !r.isCurrentlyActive ? "opacity-75" : ""
+                  }`}
                 >
-                  <td className="px-3 py-2 font-medium">{r.name}</td>
-                  <td className="px-3 py-2 text-xs text-muted-foreground">
+                  <td className="px-4 py-4 font-medium text-foreground">
+                    {r.name}
+                  </td>
+
+                  <td className="px-4 py-4 text-sm text-muted-foreground">
                     {r.email}
                   </td>
-                  <td className="px-3 py-2">{r.department ?? "—"}</td>
-                  <td className="max-w-[140px] px-3 py-2">
-                    <span
-                      className="text-xs text-muted-foreground"
-                      title={r.expertise.join(", ")}
-                    >
+
+                  <td className="px-4 py-4 text-foreground">
+                    {r.department ?? "—"}
+                  </td>
+
+                  <td className="max-w-[220px] px-4 py-4 text-sm text-muted-foreground">
+                    <span title={r.expertise.join(", ")}>
                       {r.expertise.length > 0
                         ? r.expertise.slice(0, 2).join(", ") +
                           (r.expertise.length > 2
@@ -339,53 +387,66 @@ export default function AdminReviewersPage() {
                         : "—"}
                     </span>
                   </td>
-                  <td className="px-3 py-2">
+
+                  <td className="px-4 py-4">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                      className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
                         r.isCurrentlyActive
-                          ? "bg-green-100 text-green-800"
-                          : "bg-gray-100 text-gray-600"
+                          ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300"
+                          : "bg-gray-100 text-gray-700 dark:bg-gray-500/15 dark:text-gray-300"
                       }`}
                     >
                       {r.isCurrentlyActive ? "Active" : "Inactive"}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-center">
+
+                  <td className="px-4 py-4 text-center font-medium text-foreground">
                     {r.workload.totalAssigned}
                   </td>
-                  <td className="px-3 py-2 text-center">
+
+                  <td className="px-4 py-4 text-center font-medium">
                     <span
                       className={
-                        r.workload.stage1Pending > 0 ? "text-yellow-700" : ""
+                        r.workload.stage1Pending > 0
+                          ? "text-amber-600 dark:text-amber-300"
+                          : "text-foreground"
                       }
                     >
                       {r.workload.stage1Pending}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-center">
+
+                  <td className="px-4 py-4 text-center font-medium text-foreground">
                     {r.workload.stage1Completed}
                   </td>
-                  <td className="px-3 py-2 text-center">
+
+                  <td className="px-4 py-4 text-center font-medium">
                     <span
                       className={
-                        r.workload.availableSlots <= 0 ? "text-red-600" : ""
+                        r.workload.availableSlots <= 0
+                          ? "text-red-600 dark:text-red-300"
+                          : "text-foreground"
                       }
                     >
                       {r.workload.totalAssigned}/{r.maxReviewLoad}
                     </span>
                   </td>
-                  <td className="px-3 py-2">
+
+                  <td className="px-4 py-4">
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleEdit(r)}
-                        className="text-xs text-blue-600 underline"
+                        className="inline-flex items-center justify-center rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground"
                       >
                         Edit
                       </button>
+
                       <button
                         onClick={() => handleToggleActive(r)}
-                        className={`text-xs underline ${
-                          r.isCurrentlyActive ? "text-orange-600" : "text-green-600"
+                        className={`inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                          r.isCurrentlyActive
+                            ? "bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300 dark:hover:bg-orange-500/25"
+                            : "bg-green-50 text-green-700 hover:bg-green-100 dark:bg-green-500/15 dark:text-green-300 dark:hover:bg-green-500/25"
                         }`}
                       >
                         {r.isCurrentlyActive ? "Deactivate" : "Activate"}
@@ -399,14 +460,22 @@ export default function AdminReviewersPage() {
         </div>
       )}
 
-      {/* Quick Links */}
-      <div className="rounded border bg-muted/30 p-3 text-xs text-muted-foreground">
-        <p className="font-medium mb-1">Quick Actions</p>
-        <div className="flex gap-4">
-          <Link href="/admin/invite" className="underline">
-            Send Invite Link to Reviewer
+      <div className="rounded-xl border bg-card p-4 shadow-sm">
+        <p className="mb-3 text-sm font-semibold text-foreground">
+          Quick Actions
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/admin/invite"
+            className="inline-flex items-center justify-center rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground"
+          >
+            Send Invite Link
           </Link>
-          <Link href="/admin/proposals" className="underline">
+
+          <Link
+            href="/admin/proposals"
+            className="inline-flex items-center justify-center rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground"
+          >
             Assign Reviewers to Proposals
           </Link>
         </div>
@@ -415,146 +484,34 @@ export default function AdminReviewersPage() {
   );
 }
 
-// "use client";
-// import { useEffect, useState } from "react";
-// import Link from "next/link";
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label className="text-sm font-medium text-foreground">{label}</label>
+      {children}
+    </div>
+  );
+}
 
-// export default function AdminReviewersPage() {
-//   const [reviewers, setReviewers] = useState<any[]>([]);
-//   const [form, setForm] = useState({
-//     name: "",
-//     email: "",
-//     department: "",
-//     expertise: "",
-//     maxReviewLoad: 5,
-//   });
-//   const [msg, setMsg] = useState("");
-
-//   const load = () =>
-//     fetch("/api/admin/reviewers")
-//       .then((r) => r.json())
-//       .then((d) => setReviewers(d.reviewers ?? []));
-
-//   useEffect(() => {
-//     load();
-//   }, []);
-
-//   const create = async () => {
-//     const res = await fetch("/api/admin/reviewer", {
-//       method: "POST",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({
-//         ...form,
-//         expertise: form.expertise
-//           .split(",")
-//           .map((s) => s.trim())
-//           .filter(Boolean),
-//       }),
-//     });
-//     const d = await res.json();
-//     setMsg(d.message ?? d.error);
-//     load();
-//   };
-
-//   return (
-//     <main className="mx-auto max-w-5xl space-y-6 p-8">
-//       <div className="flex justify-between">
-//         <h1 className="text-2xl font-bold">Reviewers</h1>
-//         <Link href="/admin/dashboard" className="text-sm underline">
-//           ← Dashboard
-//         </Link>
-//       </div>
-
-//       {msg && (
-//         <div className="rounded border border-green-300 bg-green-100 p-3 text-sm">
-//           {msg}
-//         </div>
-//       )}
-
-//       <div className="space-y-3 rounded border p-4">
-//         <h2 className="font-semibold">Add Reviewer</h2>
-//         {[
-//           { label: "Name", key: "name", type: "text" },
-//           { label: "Email", key: "email", type: "email" },
-//           { label: "Department", key: "department", type: "text" },
-//           {
-//             label: "Expertise (comma-separated)",
-//             key: "expertise",
-//             type: "text",
-//           },
-//         ].map(({ label, key, type }) => (
-//           <div key={key}>
-//             <label className="text-xs font-medium">{label}</label>
-//             <input
-//               type={type}
-//               value={(form as any)[key]}
-//               onChange={(e) =>
-//                 setForm((f) => ({ ...f, [key]: e.target.value }))
-//               }
-//               className="mt-0.5 w-full rounded border px-3 py-1 text-sm"
-//             />
-//           </div>
-//         ))}
-//         <div>
-//           <label className="text-xs font-medium">Max Review Load</label>
-//           <input
-//             type="number"
-//             value={form.maxReviewLoad}
-//             onChange={(e) =>
-//               setForm((f) => ({
-//                 ...f,
-//                 maxReviewLoad: parseInt(e.target.value),
-//               }))
-//             }
-//             className="mt-0.5 w-full rounded border px-3 py-1 text-sm"
-//           />
-//         </div>
-//         <button
-//           onClick={create}
-//           className="bg-primary text-primary-foreground rounded px-4 py-1 text-sm"
-//         >
-//           Add Reviewer
-//         </button>
-//       </div>
-
-//       <table className="w-full border text-sm">
-//         <thead className="bg-muted">
-//           <tr>
-//             {[
-//               "Name",
-//               "Email",
-//               "Dept",
-//               "Active",
-//               "Assigned",
-//               "Pending",
-//               "Completed",
-//               "Slots",
-//             ].map((h) => (
-//               <th key={h} className="border px-3 py-2 text-left">
-//                 {h}
-//               </th>
-//             ))}
-//           </tr>
-//         </thead>
-//         <tbody>
-//           {reviewers.map((r) => (
-//             <tr key={r.userId} className="hover:bg-accent/30 border-b">
-//               <td className="px-3 py-2">{r.name}</td>
-//               <td className="px-3 py-2 text-xs">{r.email}</td>
-//               <td className="px-3 py-2">{r.department ?? "—"}</td>
-//               <td className="px-3 py-2">{r.isCurrentlyActive ? "✅" : "❌"}</td>
-//               <td className="px-3 py-2">{r.workload.totalAssigned}</td>
-//               <td className="px-3 py-2">{r.workload.stage1Pending}</td>
-//               <td className="px-3 py-2">{r.workload.stage1Completed}</td>
-//               <td className="px-3 py-2">{r.workload.availableSlots}</td>
-//             </tr>
-//           ))}
-//         </tbody>
-//       </table>
-//       <p className="text-muted-foreground text-xs">
-//         UserIds for assignment (copy from here):{" "}
-//         {reviewers.map((r) => r.userId).join(", ")}
-//       </p>
-//     </main>
-//   );
-// } 
+function SummaryCard({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-xl border bg-card p-5 shadow-sm">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-2 text-3xl font-bold text-[#061742] dark:text-white">
+        {value}
+      </p>
+    </div>
+  );
+}

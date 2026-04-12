@@ -1,7 +1,18 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+
+const STATUS_STYLES: Record<string, string> = {
+  SUBMITTED: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
+  REVISION_REQUESTED:
+    "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
+  FINAL_ACCEPTED:
+    "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300",
+  FINAL_REJECTED:
+    "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+};
 
 export default function PIProposalDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -20,49 +31,70 @@ export default function PIProposalDetailPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <main className="p-8">Loading...</main>;
-  if (error) return <main className="p-8 text-red-600">{error}</main>;
+  if (loading)
+    return (
+      <main className="p-8 text-center text-muted-foreground">
+        Loading proposal...
+      </main>
+    );
+
+  if (error)
+    return (
+      <main className="p-8 text-center text-red-600">{error}</main>
+    );
 
   const p = data?.proposal;
-  if (!p) return <main className="p-8">Proposal not found.</main>;
+  if (!p)
+    return (
+      <main className="p-8 text-center">Proposal not found.</main>
+    );
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-8">
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+      {/* HEADER */}
       <div className="flex items-center justify-between">
-        <Link href="/pi/dashboard" className="text-sm underline">
-          ← Back to My Proposals
+        <Link
+          href="/pi/proposals"
+          className="text-sm text-muted-foreground hover:underline"
+        >
+          ← Back to proposals
         </Link>
-        <span className="bg-secondary rounded px-3 py-1 text-xs font-medium">
+
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-medium ${
+            STATUS_STYLES[p.status] ??
+            "bg-secondary text-secondary-foreground"
+          }`}
+        >
           {p.status.replace(/_/g, " ")}
         </span>
       </div>
 
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold">{p.title}</h1>
-        <p className="text-muted-foreground font-mono text-xs">
+      {/* TITLE */}
+      <div>
+        <h1 className="text-3xl font-bold text-[#061742] dark:text-white">
+          {p.title}
+        </h1>
+        <p className="mt-1 text-xs font-mono text-muted-foreground">
           Code: {p.proposalCode}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 rounded border p-4 text-sm">
-        <div>
-          <span className="font-medium">PI Name:</span> {p.piName}
-        </div>
-        <div>
-          <span className="font-medium">Department:</span> {p.piDepartment}
-        </div>
-        <div>
-          <span className="font-medium">Email:</span> {p.piEmail}
-        </div>
-        <div>
-          <span className="font-medium">Fund Requested:</span>{" "}
-          {p.fundRequested
-            ? `BDT ${Number(p.fundRequested).toLocaleString()}`
-            : "N/A"}
-        </div>
-        <div>
-          <span className="font-medium">Cycle:</span> {p.cycle?.title}
-        </div>
+      {/* INFO CARD */}
+      <div className="grid grid-cols-2 gap-4 rounded-xl border bg-card p-6 text-sm shadow-sm">
+        <Info label="PI Name" value={p.piName} />
+        <Info label="Department" value={p.piDepartment} />
+        <Info label="Email" value={p.piEmail} />
+        <Info
+          label="Fund Requested"
+          value={
+            p.fundRequested
+              ? `BDT ${Number(p.fundRequested).toLocaleString()}`
+              : "N/A"
+          }
+        />
+        <Info label="Cycle" value={p.cycle?.title || "—"} />
+
         {p.coInvestigators?.length > 0 && (
           <div className="col-span-2">
             <span className="font-medium">Co-Investigators:</span>{" "}
@@ -71,12 +103,13 @@ export default function PIProposalDetailPage() {
         )}
       </div>
 
+      {/* REVISION ALERT */}
       {p.revisionDeadline && (
         <div
-          className={`rounded border p-3 text-sm ${
+          className={`rounded-xl border p-4 text-sm ${
             new Date() > new Date(p.revisionDeadline)
-              ? "border-red-300 bg-red-50 text-red-800"
-              : "border-yellow-300 bg-yellow-50 text-yellow-800"
+              ? "border-red-300 bg-red-50 dark:bg-red-500/10"
+              : "border-yellow-300 bg-yellow-50 dark:bg-yellow-500/10"
           }`}
         >
           <p>
@@ -92,10 +125,11 @@ export default function PIProposalDetailPage() {
               </span>
             )}
           </p>
+
           {p.status === "REVISION_REQUESTED" && (
             <Link
               href={`/pi/proposals/${p.id}/revise`}
-              className="mt-2 inline-block rounded bg-orange-600 px-4 py-1.5 text-sm text-white"
+              className="mt-3 inline-flex items-center justify-center rounded-md bg-orange-600 px-4 py-2 text-sm text-white hover:bg-orange-700"
             >
               Submit Revision →
             </Link>
@@ -103,77 +137,88 @@ export default function PIProposalDetailPage() {
         </div>
       )}
 
+      {/* FILES */}
       {p.files?.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="font-semibold">Uploaded Files</h2>
-          {p.files.map((f: any) => (
-            <div
-              key={f.id}
-              className="flex items-center justify-between rounded border p-3 text-sm"
-            >
-              <div>
-                <span className="font-medium">{f.name}</span>
-                <span className="text-muted-foreground ml-2 text-xs">
-                  ({f.type.replace(/_/g, " ")})
-                </span>
-              </div>
-              <a
-                href={`/api/files/${f.id}`}
-                className="text-xs text-blue-600 underline"
-                target="_blank"
+        <div className="rounded-xl border bg-card p-5 shadow-sm">
+          <h2 className="mb-3 font-semibold text-foreground">
+            Uploaded Files
+          </h2>
+
+          <div className="space-y-2">
+            {p.files.map((f: any) => (
+              <div
+                key={f.id}
+                className="flex items-center justify-between rounded-md border p-3 text-sm"
               >
-                Download
-              </a>
-            </div>
-          ))}
+                <div>
+                  <span className="font-medium">{f.name}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    ({f.type.replace(/_/g, " ")})
+                  </span>
+                </div>
+
+                <a
+                  href={`/api/files/${f.id}`}
+                  target="_blank"
+                  className="inline-flex items-center justify-center rounded-md border px-3 py-1 text-xs hover:bg-accent"
+                >
+                  Download
+                </a>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
+      {/* STAGE 1 */}
       {p.stage1Decision && (
-        <div className="space-y-1 rounded border p-4 text-sm">
-          <h2 className="font-semibold">Stage 1 Decision</h2>
-          <p>
-            <span className="font-medium">Decision:</span>{" "}
-            {p.stage1Decision.replace(/_/g, " ")}
-          </p>
+        <div className="rounded-xl border bg-card p-5 shadow-sm">
+          <h2 className="mb-2 font-semibold">Stage 1 Decision</h2>
+
+          <Info
+            label="Decision"
+            value={p.stage1Decision.replace(/_/g, " ")}
+          />
+
           {p.stage1DecisionDate && (
-            <p>
-              <span className="font-medium">Date:</span>{" "}
-              {new Date(p.stage1DecisionDate).toLocaleDateString()}
-            </p>
+            <Info
+              label="Date"
+              value={new Date(p.stage1DecisionDate).toLocaleDateString()}
+            />
           )}
+
           {p.chairRemarks && (
-            <p>
-              <span className="font-medium">Chair Comments:</span>{" "}
-              {p.chairRemarks}
-            </p>
+            <Info label="Comments" value={p.chairRemarks} />
           )}
         </div>
       )}
 
+      {/* FINAL */}
       {p.finalDecision && (
         <div
-          className={`space-y-1 rounded border p-4 text-sm ${
+          className={`rounded-xl border p-5 shadow-sm ${
             p.finalDecision === "ACCEPT"
-              ? "border-green-300 bg-green-50"
-              : "border-red-300 bg-red-50"
+              ? "border-green-300 bg-green-50 dark:bg-green-500/10"
+              : "border-red-300 bg-red-50 dark:bg-red-500/10"
           }`}
         >
-          <h2 className="font-semibold">Final Decision</h2>
-          <p>
-            <span className="font-medium">Decision:</span>{" "}
-            {p.finalDecision === "ACCEPT" ? "✓ Accepted" : "✗ Rejected"}
+          <h2 className="mb-2 font-semibold">Final Decision</h2>
+
+          <p className="font-medium">
+            {p.finalDecision === "ACCEPT"
+              ? "✓ Accepted"
+              : "✗ Rejected"}
           </p>
+
           {p.finalGrantAmount && (
-            <p>
-              <span className="font-medium">Approved Amount:</span> BDT{" "}
-              {Number(p.finalGrantAmount).toLocaleString()}
-            </p>
+            <Info
+              label="Approved Amount"
+              value={`BDT ${Number(p.finalGrantAmount).toLocaleString()}`}
+            />
           )}
+
           {p.chairRemarks && (
-            <p>
-              <span className="font-medium">Remarks:</span> {p.chairRemarks}
-            </p>
+            <Info label="Remarks" value={p.chairRemarks} />
           )}
         </div>
       )}
@@ -181,148 +226,10 @@ export default function PIProposalDetailPage() {
   );
 }
 
-// "use client";
-// import { useEffect, useState } from "react";
-// import { useParams } from "next/navigation";
-// import Link from "next/link";
-
-// export default function PIProposalDetailPage() {
-//   const { id } = useParams<{ id: string }>();
-//   const [data, setData] = useState<any>(null);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState("");
-
-//   useEffect(() => {
-//     fetch(`/api/pi/proposals/${id}`)
-//       .then((r) => {
-//         if (!r.ok) throw new Error("Not found or unauthorized");
-//         return r.json();
-//       })
-//       .then(setData)
-//       .catch((e) => setError(e.message))
-//       .finally(() => setLoading(false));
-//   }, [id]);
-
-//   if (loading) return <main className="p-8">Loading...</main>;
-//   if (error) return <main className="p-8 text-red-600">{error}</main>;
-
-//   const p = data?.proposal;
-//   if (!p) return <main className="p-8">Proposal not found.</main>;
-
-//   return (
-//     <main className="mx-auto max-w-3xl space-y-6 p-8">
-//       <div className="flex items-center justify-between">
-//         <Link href="/pi/dashboard" className="text-sm underline">
-//           ← Back
-//         </Link>
-//         <span className="bg-secondary rounded px-3 py-1 text-xs font-medium">
-//           {p.status}
-//         </span>
-//       </div>
-
-//       <div className="space-y-1">
-//         <h1 className="text-2xl font-bold">{p.title}</h1>
-//         <p className="text-muted-foreground text-sm">Code: {p.proposalCode}</p>
-//       </div>
-
-//       <div className="grid grid-cols-2 gap-4 rounded border p-4 text-sm">
-//         <div>
-//           <span className="font-medium">PI Name:</span> {p.piName}
-//         </div>
-//         <div>
-//           <span className="font-medium">Department:</span> {p.piDepartment}
-//         </div>
-//         <div>
-//           <span className="font-medium">Email:</span> {p.piEmail}
-//         </div>
-//         <div>
-//           <span className="font-medium">Fund Requested:</span>{" "}
-//           {p.fundRequested ? `BDT ${p.fundRequested}` : "N/A"}
-//         </div>
-//         <div>
-//           <span className="font-medium">Cycle:</span> {p.cycle?.title}
-//         </div>
-//         {p.coInvestigators?.length > 0 && (
-//           <div className="col-span-2">
-//             <span className="font-medium">Co-Investigators:</span>{" "}
-//             {p.coInvestigators.join(", ")}
-//           </div>
-//         )}
-//       </div>
-
-//       {p.revisionDeadline && (
-//         <div className="rounded border border-yellow-300 bg-yellow-50 p-3 text-sm">
-//           Revision deadline:{" "}
-//           <b>{new Date(p.revisionDeadline).toLocaleDateString()}</b>
-//           {p.status === "REVISION_REQUESTED" && (
-//             <Link
-//               href={`/pi/proposals/${p.id}/revise`}
-//               className="ml-4 text-orange-600 underline"
-//             >
-//               Submit Revision →
-//             </Link>
-//           )}
-//         </div>
-//       )}
-
-//       {p.files?.length > 0 && (
-//         <div className="space-y-2">
-//           <h2 className="font-semibold">Uploaded Files</h2>
-//           {p.files.map((f: any) => (
-//             <div
-//               key={f.id}
-//               className="flex items-center justify-between rounded border p-3 text-sm"
-//             >
-//               <span>
-//                 {f.name}{" "}
-//                 <span className="text-muted-foreground">({f.type})</span>
-//               </span>
-//               <a
-//                 href={`/api/files/${f.id}`}
-//                 className="text-blue-600 underline"
-//                 target="_blank"
-//               >
-//                 Download
-//               </a>
-//             </div>
-//           ))}
-//         </div>
-//       )}
-
-//       {p.stage1Decision && (
-//         <div className="space-y-1 rounded border p-4 text-sm">
-//           <h2 className="font-semibold">Stage 1 Decision</h2>
-//           <p>
-//             <span className="font-medium">Decision:</span> {p.stage1Decision}
-//           </p>
-//           {p.stage1DecisionDate && (
-//             <p>
-//               <span className="font-medium">Date:</span>{" "}
-//               {new Date(p.stage1DecisionDate).toLocaleDateString()}
-//             </p>
-//           )}
-//         </div>
-//       )}
-
-//       {p.finalDecision && (
-//         <div className="space-y-1 rounded border border-green-300 bg-green-50 p-4 text-sm">
-//           <h2 className="font-semibold">Final Decision</h2>
-//           <p>
-//             <span className="font-medium">Decision:</span> {p.finalDecision}
-//           </p>
-//           {p.finalGrantAmount && (
-//             <p>
-//               <span className="font-medium">Approved Amount:</span> BDT{" "}
-//               {p.finalGrantAmount}
-//             </p>
-//           )}
-//           {p.chairRemarks && (
-//             <p>
-//               <span className="font-medium">Remarks:</span> {p.chairRemarks}
-//             </p>
-//           )}
-//         </div>
-//       )}
-//     </main>
-//   );
-// }
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <span className="font-medium">{label}:</span> {value}
+    </div>
+  );
+}
