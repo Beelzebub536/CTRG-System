@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { auth } from "./lib/auth";
 
 function hasSessionCookie(req: NextRequest): boolean {
   const names = [
@@ -12,7 +13,7 @@ function hasSessionCookie(req: NextRequest): boolean {
   });
 }
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const role = req.cookies.get("activeRole")?.value;
   const url = req.nextUrl.pathname;
 

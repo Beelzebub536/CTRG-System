@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -9,6 +9,8 @@ type Role = "PI" | "REVIEWER" | "SRC_CHAIR";
 
 export default function SelectRolePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
 
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,6 +36,7 @@ export default function SelectRolePage() {
 
         // ✅ If only one role → skip selection
         if (userRoles.length === 1) {
+          setLoading(false);
           handleRoleSelect(userRoles[0]);
           return;
         }
@@ -47,11 +50,18 @@ export default function SelectRolePage() {
     }
 
     fetchRoles();
-  }, []);
+  }, [router]);
 
   function handleRoleSelect(role: Role) {
     // ✅ Store active role in cookie
-    document.cookie = `activeRole=${role}; path=/`;
+    document.cookie = `activeRole=${role}; path=/; SameSite=Lax`;
+
+    const safeRedirect = redirect && redirect.startsWith("/") && redirect !== "/" ? redirect : null;
+
+    if (safeRedirect) {
+      router.push(safeRedirect);
+      return;
+    }
 
     // ✅ Redirect based on role
     switch (role) {
@@ -72,7 +82,7 @@ export default function SelectRolePage() {
   if (loading) {
     return (
       <div className="flex min-h-svh items-center justify-center">
-        <p className="text-sm text-muted-foreground">Loading roles...</p>
+        <p className="text-muted-foreground text-sm">Loading roles...</p>
       </div>
     );
   }

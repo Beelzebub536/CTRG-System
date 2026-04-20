@@ -161,14 +161,14 @@ export default function AdminReviewersPage() {
           </p>
         </div>
 
-        {!showForm && (
+        {/* {!showForm && (
           <button
             onClick={() => setShowForm(true)}
             className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
           >
             + Add Reviewer
           </button>
-        )}
+        )} */}
       </div>
 
       {msg && (

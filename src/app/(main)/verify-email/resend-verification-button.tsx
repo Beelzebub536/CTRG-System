@@ -16,6 +16,8 @@ export function ResendVerificationButton({
   const [error, setError] = useState<string | null>(null);
 
   async function resendVerificationEmail() {
+    setSuccess(null);
+    setError(null);
     setIsLoading(true);
     const { error } = await authClient.sendVerificationEmail({
       email,

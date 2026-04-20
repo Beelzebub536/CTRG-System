@@ -33,12 +33,16 @@ export function ForgotPasswordForm() {
   });
 
   async function onSubmit({ email }: ForgotPasswordValues) {
+    setSuccess(null);
+    setError(null);
+
     const { error } = await authClient.requestPasswordReset({
       email,
       redirectTo: "/reset-password",
     });
     if (error) setError(error.message || "Something went wrong");
-    else setSuccess("Reset link sent! Check your email.");
+    else setSuccess("A Reset link will be sent if this email exists.");
+    form.reset();
   }
 
   const loading = form.formState.isSubmitting;

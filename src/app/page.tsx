@@ -9,7 +9,7 @@ export default function Home() {
           <Button asChild>
             <Link href="#announcements">Announcements Board</Link>
           </Button>
-          <Button asChild variant="outline">
+          <Button className="text-black" asChild variant="outline">
             <Link href="/sign-in">Sign In</Link>
           </Button>
         </div>

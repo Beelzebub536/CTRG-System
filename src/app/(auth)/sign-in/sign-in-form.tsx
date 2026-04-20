@@ -64,7 +64,10 @@ export function SignInForm() {
 
   const router = useRouter();
   const searchParams = useSearchParams();
-
+  // const redirect = searchParams.get("redirect") || "/";
+  const rawRedirect = searchParams.get("redirect");
+  const redirect =
+    rawRedirect && rawRedirect.startsWith("/") ? rawRedirect : null;
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: "", password: "", rememberMe: false },
@@ -95,21 +98,40 @@ export function SignInForm() {
       return;
     }
 
-    const callbackUrl = searchParams.get("callbackUrl");
+    // const callbackUrl = searchParams.get("callbackUrl");
+    const safeRedirect = redirect && redirect.startsWith("/") ? redirect : null;
 
     if (roles.length === 1) {
       // ✅ FIX: set cookie before redirect so middleware passes the request
       setActiveRoleCookie(roles[0]);
       toast.success("Signed in successfully.");
-      router.push(callbackUrl ?? getRolePath(roles[0]));
+      router.push(safeRedirect ?? getRolePath(roles[0]));
+      // router.push(callbackUrl ?? getRolePath(roles[0]));
     } else {
       toast.success("Signed in successfully.");
-      router.push("/select-role");
+      // router.push(`/select-role?redirect=${redirect}`);
+      if (redirect) {
+        router.push(`/select-role?redirect=${encodeURIComponent(redirect)}`);
+      } else {
+        router.push("/select-role");
+      }
     }
   }
 
-  async function handleSocialSignIn(provider: "google" | "github") {
-    await authClient.signIn.social({ provider, callbackURL: "/select-role" });
+  async function handleSocialSignIn(provider: "google") {
+    setError(null);
+    setLoading(true);
+
+    const { error } = await authClient.signIn.social({
+      provider,
+      callbackURL: redirect
+        ? `/select-role?redirect=${encodeURIComponent(redirect)}`
+        : "/select-role",
+    });
+    setLoading(false);
+    if (error) {
+      setError(error.message || "something went wrong");
+    }
   }
 
   return (
@@ -202,7 +224,7 @@ export function SignInForm() {
                 <GoogleIcon width="0.98em" height="1em" />
                 Sign in with Google
               </Button>
-              <Button
+              {/* <Button
                 type="button"
                 variant="outline"
                 className="w-full gap-2"
@@ -211,7 +233,7 @@ export function SignInForm() {
               >
                 <GitHubIcon />
                 Sign in with Github
-              </Button>
+              </Button> */}
             </div>
           </form>
         </Form>

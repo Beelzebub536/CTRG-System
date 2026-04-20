@@ -19,9 +19,17 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
 
-const resetPasswordSchema = z.object({
-  newPassword: passwordSchema,
-});
+const resetPasswordSchema = z
+  .object({
+    newPassword: passwordSchema,
+    passwordConfirmation: z
+      .string()
+      .min(1, { message: "Please confirm password" }),
+  })
+  .refine((data) => data.newPassword === data.passwordConfirmation, {
+    message: "Passwords do not match",
+    path: ["passwordConfirmation"],
+  });
 
 type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 
@@ -37,15 +45,20 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { newPassword: "" },
+    defaultValues: { newPassword: "", passwordConfirmation: "" },
   });
 
   async function onSubmit({ newPassword }: ResetPasswordValues) {
+    setSuccess(null);
+    setError(null);
+
     const { error } = await authClient.resetPassword({ newPassword, token });
     if (error) setError(error.message || "Something went wrong");
     else {
       setSuccess("Password reset!");
-      router.push("/sign-in");
+      router.push("/sign-in")
+      // setTimeout(() => router.push("/sign-in"), 3000);
+      form.reset();
     }
   }
 
@@ -66,6 +79,23 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
                     <PasswordInput
                       autoComplete="new-password"
                       placeholder="Enter new password"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="passwordConfirmation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Confirm Password</FormLabel>
+                  <FormControl>
+                    <PasswordInput
+                      autoComplete="new-password"
+                      placeholder="Confirm password"
                       {...field}
                     />
                   </FormControl>

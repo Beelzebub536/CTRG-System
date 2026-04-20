@@ -76,6 +76,7 @@ export function SignUpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tokenFromUrl = searchParams.get("token");
+  const redirect = searchParams.get("redirect") || "/";
 
   const hasToken = Boolean(
     tokenFromUrl || getInvitationTokenFromCookie(),
@@ -154,7 +155,7 @@ export function SignUpForm() {
       router.push(getRolePath(roles[0]));
     } else {
       toast.success("Account created successfully.");
-      router.push("/select-role");
+      router.push(`/select-role?redirect=${redirect}`);
     }
   }
 
