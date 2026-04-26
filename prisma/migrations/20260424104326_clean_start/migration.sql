@@ -5,7 +5,7 @@ CREATE TYPE "Role" AS ENUM ('SRC_CHAIR', 'REVIEWER', 'PI');
 CREATE TYPE "UserStatus" AS ENUM ('ACTIVE', 'INACTIVE', 'SUSPENDED', 'REMOVED', 'DELETED');
 
 -- CreateEnum
-CREATE TYPE "ProposalStatus" AS ENUM ('SUBMITTED', 'UNDER_STAGE_1_REVIEW', 'STAGE_1_REJECTED', 'ACCEPTED__NO_CORRECTIONS', 'TENTATIVELY_ACCEPTED', 'REVISION_REQUESTED', 'REVISED_PROPOSAL_SUBMITTED', 'UNDER_STAGE_2_REVIEW', 'FINAL_ACCEPTED', 'FINAL_REJECTED');
+CREATE TYPE "ProposalStatus" AS ENUM ('DRAFT', 'SUBMITTED', 'UNDER_STAGE_1_REVIEW', 'STAGE_1_REJECTED', 'ACCEPTED__NO_CORRECTIONS', 'REVISION_REQUESTED', 'REVISED_PROPOSAL_SUBMITTED', 'UNDER_STAGE_2_REVIEW', 'FINAL_ACCEPTED', 'FINAL_REJECTED');
 
 -- CreateEnum
 CREATE TYPE "Stage1Decision" AS ENUM ('REJECT', 'ACCEPT_NO_CORRECTIONS', 'TENTATIVE_ACCEPT');
@@ -20,10 +20,10 @@ CREATE TYPE "FinalRecommendation" AS ENUM ('ACCEPT', 'REJECT');
 CREATE TYPE "ReviewStatus" AS ENUM ('ASSIGNED', 'DRAFT', 'SUBMITTED', 'LATE');
 
 -- CreateEnum
-CREATE TYPE "FileType" AS ENUM ('FULL_PROPOSAL', 'GRANT_TEMPLATE', 'REVISED_PROPOSAL', 'RESPONSE_TO_REVIEWERS');
+CREATE TYPE "FileType" AS ENUM ('FULL_PROPOSAL', 'GRANT_TEMPLATE', 'REVISED_PROPOSAL', 'RESPONSE_TO_REVIEWERS', 'SUPPLEMENTARY');
 
 -- CreateTable
-CREATE TABLE "User" (
+CREATE TABLE "user" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "email" TEXT NOT NULL,
@@ -35,7 +35,7 @@ CREATE TABLE "User" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "user_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -47,7 +47,7 @@ CREATE TABLE "UserRole" (
 );
 
 -- CreateTable
-CREATE TABLE "Session" (
+CREATE TABLE "session" (
     "id" TEXT NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "token" TEXT NOT NULL,
@@ -58,13 +58,14 @@ CREATE TABLE "Session" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "lastActiveAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "Session_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "session_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "Invitation" (
     "id" TEXT NOT NULL,
     "email" TEXT NOT NULL,
+    "cycleId" TEXT NOT NULL,
     "token" TEXT NOT NULL,
     "role" "Role" NOT NULL DEFAULT 'REVIEWER',
     "expiresAt" TIMESTAMP(3) NOT NULL,
@@ -107,7 +108,6 @@ CREATE TABLE "verification" (
 -- CreateTable
 CREATE TABLE "AdminProfile" (
     "userId" TEXT NOT NULL,
-    "passwordHash" TEXT NOT NULL,
 
     CONSTRAINT "AdminProfile_pkey" PRIMARY KEY ("userId")
 );
@@ -115,7 +115,6 @@ CREATE TABLE "AdminProfile" (
 -- CreateTable
 CREATE TABLE "ReviewerProfile" (
     "userId" TEXT NOT NULL,
-    "passwordHash" TEXT NOT NULL,
     "expertise" TEXT[],
     "maxReviewLoad" INTEGER NOT NULL DEFAULT 5,
     "isCurrentlyActive" BOOLEAN NOT NULL DEFAULT false,
@@ -126,7 +125,6 @@ CREATE TABLE "ReviewerProfile" (
 -- CreateTable
 CREATE TABLE "PIProfile" (
     "userId" TEXT NOT NULL,
-    "passwordHash" TEXT NOT NULL,
     "isEnabledThisCycle" BOOLEAN NOT NULL DEFAULT true,
     "contractEndsAt" TIMESTAMP(3),
 
@@ -148,6 +146,7 @@ CREATE TABLE "GrantCycle" (
     "revisionWindowDays" INTEGER NOT NULL DEFAULT 7,
     "acceptanceThreshold" DOUBLE PRECISION NOT NULL DEFAULT 70.0,
     "maxReviewers" INTEGER NOT NULL DEFAULT 2,
+    "allowPI" BOOLEAN NOT NULL DEFAULT true,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "isActive" BOOLEAN NOT NULL DEFAULT false,
 
@@ -170,7 +169,7 @@ CREATE TABLE "Proposal" (
     "id" TEXT NOT NULL,
     "proposalCode" TEXT NOT NULL,
     "title" TEXT NOT NULL,
-    "status" "ProposalStatus" NOT NULL DEFAULT 'SUBMITTED',
+    "status" "ProposalStatus" NOT NULL DEFAULT 'DRAFT',
     "currentVersion" INTEGER NOT NULL DEFAULT 1,
     "piName" TEXT NOT NULL,
     "piEmail" TEXT NOT NULL,
@@ -203,6 +202,8 @@ CREATE TABLE "File" (
     "name" TEXT NOT NULL,
     "url" TEXT NOT NULL,
     "type" "FileType" NOT NULL,
+    "size" INTEGER NOT NULL DEFAULT 0,
+    "data" BYTEA,
     "proposalId" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "isDeleted" BOOLEAN NOT NULL DEFAULT false,
@@ -248,6 +249,7 @@ CREATE TABLE "Stage2Review" (
     "id" TEXT NOT NULL,
     "assignmentId" TEXT NOT NULL,
     "status" "ReviewStatus" NOT NULL DEFAULT 'ASSIGNED',
+    "comments" TEXT,
     "concernsAddressed" "RevisionAssessment",
     "recommendation" "FinalRecommendation",
     "revisedScore" DOUBLE PRECISION,
@@ -269,22 +271,22 @@ CREATE TABLE "AuditLog" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+CREATE UNIQUE INDEX "user_email_key" ON "user"("email");
 
 -- CreateIndex
-CREATE INDEX "User_email_idx" ON "User"("email");
+CREATE INDEX "user_email_idx" ON "user"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Session_token_key" ON "Session"("token");
-
--- CreateIndex
-CREATE UNIQUE INDEX "Invitation_email_key" ON "Invitation"("email");
+CREATE UNIQUE INDEX "session_token_key" ON "session"("token");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Invitation_token_key" ON "Invitation"("token");
 
 -- CreateIndex
 CREATE INDEX "Invitation_token_idx" ON "Invitation"("token");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Invitation_email_cycleId_key" ON "Invitation"("email", "cycleId");
 
 -- CreateIndex
 CREATE INDEX "GrantCycle_isActive_idx" ON "GrantCycle"("isActive");
@@ -317,22 +319,25 @@ CREATE UNIQUE INDEX "Stage1Review_assignmentId_key" ON "Stage1Review"("assignmen
 CREATE UNIQUE INDEX "Stage2Review_assignmentId_key" ON "Stage2Review"("assignmentId");
 
 -- AddForeignKey
-ALTER TABLE "UserRole" ADD CONSTRAINT "UserRole_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "UserRole" ADD CONSTRAINT "UserRole_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "session" ADD CONSTRAINT "session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "account" ADD CONSTRAINT "account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Invitation" ADD CONSTRAINT "Invitation_cycleId_fkey" FOREIGN KEY ("cycleId") REFERENCES "GrantCycle"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "AdminProfile" ADD CONSTRAINT "AdminProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "account" ADD CONSTRAINT "account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ReviewerProfile" ADD CONSTRAINT "ReviewerProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "AdminProfile" ADD CONSTRAINT "AdminProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "PIProfile" ADD CONSTRAINT "PIProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ReviewerProfile" ADD CONSTRAINT "ReviewerProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PIProfile" ADD CONSTRAINT "PIProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "CycleReviewer" ADD CONSTRAINT "CycleReviewer_cycleId_fkey" FOREIGN KEY ("cycleId") REFERENCES "GrantCycle"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -347,13 +352,13 @@ ALTER TABLE "Proposal" ADD CONSTRAINT "Proposal_piProfileId_fkey" FOREIGN KEY ("
 ALTER TABLE "Proposal" ADD CONSTRAINT "Proposal_cycleId_fkey" FOREIGN KEY ("cycleId") REFERENCES "GrantCycle"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Proposal" ADD CONSTRAINT "Proposal_deletedByUserId_fkey" FOREIGN KEY ("deletedByUserId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Proposal" ADD CONSTRAINT "Proposal_deletedByUserId_fkey" FOREIGN KEY ("deletedByUserId") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "File" ADD CONSTRAINT "File_proposalId_fkey" FOREIGN KEY ("proposalId") REFERENCES "Proposal"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "File" ADD CONSTRAINT "File_deletedByUserId_fkey" FOREIGN KEY ("deletedByUserId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "File" ADD CONSTRAINT "File_deletedByUserId_fkey" FOREIGN KEY ("deletedByUserId") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ReviewAssignment" ADD CONSTRAINT "ReviewAssignment_proposalId_fkey" FOREIGN KEY ("proposalId") REFERENCES "Proposal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

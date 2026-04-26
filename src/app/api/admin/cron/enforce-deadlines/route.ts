@@ -39,6 +39,31 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  // Auto-unassign reviewers past their stage1 deadline
+  const now_check = new Date();
+  const lateAssignments = await prisma.reviewAssignment.findMany({
+    where: {
+      assignmentRemovedAt: null,
+      stage1Review: { status: { in: ["ASSIGNED", "DRAFT"] } },
+      proposal: {
+        status: "UNDER_STAGE_1_REVIEW",
+        cycle: { stage1End: { lt: now_check } },
+      },
+    },
+    select: { id: true, proposalId: true },
+  });
+
+  for (const a of lateAssignments) {
+    await prisma.reviewAssignment.update({
+      where: { id: a.id },
+      data: { assignmentRemovedAt: now_check },
+    });
+    await prisma.stage1Review.update({
+      where: { assignmentId: a.id },
+      data: { status: "LATE" },
+    });
+  }
+
   const overdueProposals = await prisma.proposal.findMany({
     where: {
       status: "REVISION_REQUESTED",
@@ -65,7 +90,7 @@ export async function POST(req: NextRequest) {
       where: { id: p.id },
       data: {
         status: "FINAL_REJECTED" as any,
-        finalDecision: "REJECTED" as any,
+        finalDecision: "REJECT" as any,
         finalDecisionDate: now,
         chairRemarks: "Auto-rejected: revision deadline missed.",
       },
@@ -131,7 +156,7 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.json({ count: overdue.length, proposals: overdue });
-} 
+}
 
 // import { NextRequest, NextResponse } from "next/server";
 // import { getServerSession } from "@/lib/get-session";

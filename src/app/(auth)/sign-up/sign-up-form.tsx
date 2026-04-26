@@ -78,9 +78,7 @@ export function SignUpForm() {
   const tokenFromUrl = searchParams.get("token");
   const redirect = searchParams.get("redirect") || "/";
 
-  const hasToken = Boolean(
-    tokenFromUrl || getInvitationTokenFromCookie(),
-  );
+  const hasToken = Boolean(tokenFromUrl || getInvitationTokenFromCookie());
 
   const form = useForm<SignUpValues>({
     resolver: zodResolver(signUpSchema),
@@ -141,7 +139,18 @@ export function SignUpForm() {
     });
 
     if (signErr) {
-      setError(signErr.message || "Something went wrong");
+      // If the email already exists (direct reviewer), guide them to sign in
+      if (
+        signErr.message?.toLowerCase().includes("already") ||
+        signErr.message?.toLowerCase().includes("exists") ||
+        signErr.code === "USER_ALREADY_EXISTS"
+      ) {
+        setError(
+          "This email is already registered. Please sign in instead — you can add the PI role from your profile page.",
+        );
+      } else {
+        setError(signErr.message || "Something went wrong");
+      }
       return;
     }
 
@@ -161,16 +170,16 @@ export function SignUpForm() {
 
   const loading = form.formState.isSubmitting;
   const canSubmit =
-    !inviteLoading &&
-    !inviteError &&
-    (!hasToken || !!inviteEmail);
+    !inviteLoading && !inviteError && (!hasToken || !!inviteEmail);
 
   if (!inviteLoading && inviteError && hasToken) {
     return (
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-lg md:text-xl">Invalid invitation</CardTitle>
-          <CardDescription className="text-xs md:text-sm text-red-600">
+          <CardTitle className="text-lg md:text-xl">
+            Invalid invitation
+          </CardTitle>
+          <CardDescription className="text-xs text-red-600 md:text-sm">
             {inviteError}
           </CardDescription>
         </CardHeader>
@@ -201,7 +210,9 @@ export function SignUpForm() {
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle className="text-lg md:text-xl">Sign Up</CardTitle>
-        <CardDescription className="text-xs md:text-sm">{description}</CardDescription>
+        <CardDescription className="text-xs md:text-sm">
+          {description}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>

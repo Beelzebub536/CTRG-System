@@ -49,6 +49,41 @@ export async function POST(req: NextRequest) {
   )
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
+  // AFTER:
+  // Gate on proposal still being in stage 1 review
+  // if (assignment.proposal.status !== "UNDER_STAGE_1_REVIEW")
+  //   return NextResponse.json(
+  //     {
+  //       error:
+  //         "Stage 1 review is closed. A decision has already been made on this proposal.",
+  //     },
+  //     { status: 400 },
+  //   );
+  // 🚫 Block if final decision already made
+  if (
+    ["FINAL_ACCEPTED", "FINAL_REJECTED", "STAGE_1_REJECTED"].includes(
+      assignment.proposal.status,
+    )
+  ) {
+    return NextResponse.json(
+      {
+        error: "Final decision already made. No further reviews accepted.",
+      },
+      { status: 400 },
+    );
+  }
+
+  // 🚫 Block if not in stage 1 review anymore
+  if (assignment.proposal.status !== "UNDER_STAGE_1_REVIEW") {
+    return NextResponse.json(
+      {
+        error:
+          "Stage 1 review is closed. A decision has already been made on this proposal.",
+      },
+      { status: 400 },
+    );
+  }
+
   const existing = await prisma.stage1Review.findUnique({
     where: { assignmentId },
   });
@@ -57,6 +92,14 @@ export async function POST(req: NextRequest) {
       { error: "Already submitted and locked" },
       { status: 400 },
     );
+  // const existing = await prisma.stage1Review.findUnique({
+  //   where: { assignmentId },
+  // });
+  // if (existing?.status === "SUBMITTED")
+  //   return NextResponse.json(
+  //     { error: "Already submitted and locked" },
+  //     { status: 400 },
+  //   );
 
   const totalScore = Object.values(scores).reduce((s, v) => s + v, 0); // max 100
   const status = isDraft ? "DRAFT" : "SUBMITTED";

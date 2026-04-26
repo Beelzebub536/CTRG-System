@@ -18,8 +18,26 @@ export async function POST(
 
   const { id } = await params;
   const proposal = await prisma.proposal.findUnique({
-    where: { id, isDeleted: false },
+    where: {
+      id,
+      isDeleted: false,
+    },
+    include: {
+      assignments: {
+        include: {
+          reviewer: {
+            include: {
+              user: { select: { name: true } },
+            },
+          },
+          stage1Review: {
+            select: { status: true, totalScore: true, comments: true },
+          },
+        },
+      },
+    },
   });
+
   if (!proposal)
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (
@@ -29,17 +47,27 @@ export async function POST(
   )
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   if (proposal.status !== "REVISION_REQUESTED")
+    // if (proposal.status !== "TENTATIVELY_ACCEPTED")
     return NextResponse.json(
       { error: `Cannot revise. Status: ${proposal.status}` },
       { status: 400 },
     );
+
   if (proposal.revisionDeadline && new Date() > proposal.revisionDeadline) {
     await prisma.proposal.update({
       where: { id },
-      data: { status: "STAGE_1_REJECTED" },
+      data: {
+        status: "FINAL_REJECTED",
+        finalDecision: "REJECT",
+        finalDecisionDate: new Date(),
+        chairRemarks: "Auto-rejected: revision deadline missed.",
+      },
     });
     return NextResponse.json(
-      { error: "Revision deadline passed. Proposal auto-rejected." },
+      {
+        error:
+          "Revision deadline has passed. This proposal has been automatically rejected.",
+      },
       { status: 400 },
     );
   }

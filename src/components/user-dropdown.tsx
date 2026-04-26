@@ -76,14 +76,14 @@ export function UserDropdown({ user }: UserDropdownProps) {
           </Link>
         </DropdownMenuItem>
 
-        {showAdmin && (
+        {/* {showAdmin && (
           <DropdownMenuItem asChild>
             <Link href="/admin/dashboard">
               <ShieldIcon className="size-4" />
               <span>SRC Chair panel</span>
             </Link>
           </DropdownMenuItem>
-        )}
+        )} */}
 
         <DropdownMenuSeparator />
         <SignOutItem />

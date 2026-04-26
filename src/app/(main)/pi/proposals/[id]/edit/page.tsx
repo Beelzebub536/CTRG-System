@@ -62,6 +62,20 @@ export default function EditProposalPage() {
       .then((d) => setCycles(d.cycles ?? []));
   }, []);
 
+  // Add near the top of the component:
+  useEffect(() => {
+    fetch("/api/me")
+      .then((r) => r.json())
+      .then((user) => {
+        setForm((prev) => ({
+          ...prev,
+          piName: user.name ?? "",
+          piEmail: user.email ?? "",
+          piDepartment: user.department ?? "",
+        }));
+      });
+  }, []);
+
   useEffect(() => {
     if (!id) return;
     setLoading(true);
@@ -130,7 +144,9 @@ export default function EditProposalPage() {
     setErrMsg("");
 
     const validationError =
-      targetStatus === "SUBMITTED" ? submitValidationError : draftValidationError;
+      targetStatus === "SUBMITTED"
+        ? submitValidationError
+        : draftValidationError;
 
     if (validationError) {
       setErrMsg(validationError);
@@ -183,7 +199,7 @@ export default function EditProposalPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-5xl p-8 text-center text-muted-foreground">
+      <main className="text-muted-foreground mx-auto max-w-5xl p-8 text-center">
         Loading proposal…
       </main>
     );
@@ -207,13 +223,13 @@ export default function EditProposalPage() {
           <h1 className="text-3xl font-bold tracking-tight text-[#061742] dark:text-white">
             Edit Proposal
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground text-sm">
             Update your draft or submitted application before review begins.
           </p>
         </div>
         <Link
           href={`/pi/proposals/${id}`}
-          className="text-sm text-muted-foreground hover:underline"
+          className="text-muted-foreground text-sm hover:underline"
         >
           ← Back to details
         </Link>
@@ -231,8 +247,8 @@ export default function EditProposalPage() {
         </div>
       )}
 
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold text-foreground">
+      <section className="bg-card rounded-xl border p-6 shadow-sm">
+        <h2 className="text-foreground mb-4 text-lg font-semibold">
           Proposal Metadata
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -240,7 +256,7 @@ export default function EditProposalPage() {
             <input
               value={form.title}
               onChange={(e) => setField("title", e.target.value)}
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
           <Field label="Grant Cycle *">
@@ -248,7 +264,7 @@ export default function EditProposalPage() {
               value={form.cycleId}
               onChange={(e) => setField("cycleId", e.target.value)}
               disabled={initialStatus !== "DRAFT"}
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground disabled:opacity-60"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm disabled:opacity-60"
             >
               <option value="">Select cycle</option>
               {cycles.map((c) => (
@@ -269,22 +285,22 @@ export default function EditProposalPage() {
               min={0}
               value={form.fundRequested}
               onChange={(e) => setField("fundRequested", e.target.value)}
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
         </div>
       </section>
 
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold text-foreground">
+      <section className="bg-card rounded-xl border p-6 shadow-sm">
+        <h2 className="text-foreground mb-4 text-lg font-semibold">
           Principal Investigator
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="PI Name *">
+          {/* <Field label="PI Name *">
             <input
               value={form.piName}
               onChange={(e) => setField("piName", e.target.value)}
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
           <Field label="PI Email *">
@@ -292,29 +308,58 @@ export default function EditProposalPage() {
               type="email"
               value={form.piEmail}
               onChange={(e) => setField("piEmail", e.target.value)}
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
           <Field label="Department *">
             <input
               value={form.piDepartment}
               onChange={(e) => setField("piDepartment", e.target.value)}
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
+            />
+          </Field> */}
+          <Field label="PI Name">
+            <input
+              value={form.piName}
+              readOnly
+              className="border-input bg-muted text-foreground h-11 w-full cursor-not-allowed rounded-md border px-3 text-sm opacity-75"
+            />
+            <p className="text-muted-foreground text-xs">
+              To change, update your{" "}
+              <a href="/profile" className="underline">
+                profile
+              </a>
+              .
+            </p>
+          </Field>
+          <Field label="PI Email">
+            <input
+              type="email"
+              value={form.piEmail}
+              readOnly
+              className="border-input bg-muted text-foreground h-11 w-full cursor-not-allowed rounded-md border px-3 text-sm opacity-75"
+            />
+          </Field>
+          <Field label="Department">
+            <input
+              value={form.piDepartment}
+              readOnly
+              className="border-input bg-muted text-foreground h-11 w-full cursor-not-allowed rounded-md border px-3 text-sm opacity-75"
             />
           </Field>
           <Field label="Co-Investigators (comma-separated)">
             <input
               value={form.coInvestigators}
               onChange={(e) => setField("coInvestigators", e.target.value)}
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
         </div>
       </section>
 
       {existingFiles.length > 0 && (
-        <section className="rounded-xl border bg-card p-6 shadow-sm">
-          <h2 className="mb-3 text-lg font-semibold text-foreground">
+        <section className="bg-card rounded-xl border p-6 shadow-sm">
+          <h2 className="text-foreground mb-3 text-lg font-semibold">
             Current files
           </h2>
           <div className="space-y-2">
@@ -325,7 +370,7 @@ export default function EditProposalPage() {
               >
                 <div>
                   <span className="font-medium">{f.name}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">
+                  <span className="text-muted-foreground ml-2 text-xs">
                     {f.type.replace(/_/g, " ")}
                   </span>
                 </div>
@@ -353,13 +398,13 @@ export default function EditProposalPage() {
         </section>
       )}
 
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
-        <h2 className="mb-2 text-lg font-semibold text-foreground">
+      <section className="bg-card rounded-xl border p-6 shadow-sm">
+        <h2 className="text-foreground mb-2 text-lg font-semibold">
           Replace or add files
         </h2>
         <p className="text-muted-foreground mb-5 text-sm">
-          Upload a new full proposal or template to replace the current one.
-          Add supplementary documents as needed (multiple allowed).
+          Upload a new full proposal or template to replace the current one. Add
+          supplementary documents as needed (multiple allowed).
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           <UploadField
@@ -378,11 +423,11 @@ export default function EditProposalPage() {
           />
         </div>
         <div className="mt-4 rounded-lg border border-dashed p-4">
-          <h3 className="font-medium text-foreground">Supplementary files</h3>
+          <h3 className="text-foreground font-medium">Supplementary files</h3>
           <p className="text-muted-foreground mt-1 text-xs">
             Add more documents (append to existing).
           </p>
-          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium">
+          <label className="border-border bg-background mt-3 inline-flex cursor-pointer items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium">
             <FileText className="size-4" />
             Choose files
             <input
@@ -396,7 +441,7 @@ export default function EditProposalPage() {
             />
           </label>
           {supplementary.length > 0 && (
-            <ul className="mt-2 text-sm text-muted-foreground">
+            <ul className="text-muted-foreground mt-2 text-sm">
               {supplementary.map((f) => (
                 <li key={f.name + f.size}>{f.name}</li>
               ))}
@@ -411,7 +456,7 @@ export default function EditProposalPage() {
             type="button"
             onClick={() => handleSave("DRAFT")}
             disabled={submitting}
-            className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-background px-5 text-sm font-medium disabled:opacity-50"
+            className="border-border bg-background inline-flex h-11 items-center justify-center rounded-md border px-5 text-sm font-medium disabled:opacity-50"
           >
             {submitting ? "Saving…" : "Save draft"}
           </button>
@@ -420,7 +465,7 @@ export default function EditProposalPage() {
           type="button"
           onClick={() => handleSave("SUBMITTED")}
           disabled={submitting}
-          className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm disabled:opacity-50"
+          className="bg-primary text-primary-foreground inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-medium shadow-sm disabled:opacity-50"
         >
           {submitting
             ? "Saving…"
@@ -451,7 +496,7 @@ function Field({
 }) {
   return (
     <div className={`space-y-1.5 ${span}`}>
-      <label className="text-sm font-medium text-foreground">{label}</label>
+      <label className="text-foreground text-sm font-medium">{label}</label>
       {children}
     </div>
   );
@@ -473,15 +518,15 @@ function UploadField({
   return (
     <div className="rounded-lg border border-dashed p-4">
       <div className="mb-3 flex items-start gap-3">
-        <div className="rounded-md border bg-background p-2">
-          <UploadCloud className="size-5 text-muted-foreground" />
+        <div className="bg-background rounded-md border p-2">
+          <UploadCloud className="text-muted-foreground size-5" />
         </div>
         <div>
-          <h3 className="font-medium text-foreground">{title}</h3>
-          <p className="text-xs text-muted-foreground">{subtitle}</p>
+          <h3 className="text-foreground font-medium">{title}</h3>
+          <p className="text-muted-foreground text-xs">{subtitle}</p>
         </div>
       </div>
-      <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium">
+      <label className="border-border bg-background inline-flex cursor-pointer items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium">
         <FileText className="size-4" />
         Choose File
         <input
@@ -491,7 +536,7 @@ function UploadField({
           className="hidden"
         />
       </label>
-      <p className="mt-3 text-sm text-muted-foreground">
+      <p className="text-muted-foreground mt-3 text-sm">
         {file ? file.name : "No new file selected"}
       </p>
     </div>

@@ -25,10 +25,11 @@ export async function POST(req: NextRequest) {
   if (!proposal)
     return NextResponse.json({ error: "Proposal not found" }, { status: 404 });
 
-  if (proposal.status !== "TENTATIVELY_ACCEPTED")
+  // if (proposal.status !== "TENTATIVELY_ACCEPTED")
+  if (!["REVISION_REQUESTED"].includes(proposal.status))
     return NextResponse.json(
       {
-        error: `Cannot request revision. Status must be TENTATIVELY_ACCEPTED. Current: ${proposal.status}`,
+        error: `Cannot request revision. Status must be REVISION_REQUESTED. Current: ${proposal.status}`,
       },
       { status: 400 },
     );

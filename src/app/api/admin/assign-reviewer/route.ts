@@ -47,18 +47,42 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const validStatuses = ["SUBMITTED", "UNDER_STAGE_1_REVIEW"];
+  const validStatuses = [
+    "SUBMITTED",
+    "UNDER_STAGE_1_REVIEW",
+    "REVISED_PROPOSAL_SUBMITTED",
+    "UNDER_STAGE_2_REVIEW",
+  ];
+
+  if (
+    ["FINAL_ACCEPTED", "FINAL_REJECTED", "STAGE_1_REJECTED"].includes(
+      proposal.status,
+    )
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "Cannot assign reviewers: a final decision has already been made.",
+      },
+      { status: 400 },
+    );
+  }
+
   if (!validStatuses.includes(proposal.status))
     return NextResponse.json(
       { error: `Cannot assign reviewers. Current status: ${proposal.status}` },
       { status: 400 },
     );
 
-  const totalAfterAssign = proposal.assignments.length + reviewerIds.length;
+  // const totalAfterAssign = proposal.assignments.length + reviewerIds.length;
+  const activeAssignments = proposal.assignments.filter(
+    (a: { assignmentRemovedAt: Date | null }) => !a.assignmentRemovedAt,
+  );
+  const totalAfterAssign = activeAssignments.length + reviewerIds.length;
   if (totalAfterAssign > proposal.cycle.maxReviewers)
     return NextResponse.json(
       {
-        error: `This would exceed the cycle's max reviewer limit (${proposal.cycle.maxReviewers}). Currently ${proposal.assignments.length} assigned.`,
+        error: `This would exceed the cycle's max reviewer limit (${proposal.cycle.maxReviewers}). Currently ${activeAssignments.length} active.`,
       },
       { status: 400 },
     );
@@ -92,11 +116,28 @@ export async function POST(req: NextRequest) {
         },
       },
     });
-    if (!cycleMembership || !cycleMembership.isAppointed) {
+    // if (!cycleMembership || !cycleMembership.isAppointed) {
+    //   warnings.push(
+    //     `Reviewer ${reviewer.user.name} is not appointed to this grant cycle — skipped`,
+    //   );
+    //   continue;
+    // }
+    if (!cycleMembership) {
+      await prisma.cycleReviewer.create({
+        data: {
+          cycleId: proposal.cycleId,
+          reviewerProfileId: reviewerId,
+          isAppointed: true,
+        },
+      });
       warnings.push(
-        `Reviewer ${reviewer.user.name} is not appointed to this grant cycle — skipped`,
+        `Reviewer ${reviewer.user.name} was auto-appointed to this cycle`,
       );
-      continue;
+    } else if (!cycleMembership.isAppointed) {
+      await prisma.cycleReviewer.update({
+        where: { id: cycleMembership.id },
+        data: { isAppointed: true },
+      });
     }
 
     if (reviewer.assignments.length >= reviewer.maxReviewLoad) {
@@ -170,6 +211,62 @@ export async function POST(req: NextRequest) {
     assigned: results.length,
     warnings,
   });
+}
+
+export async function PATCH(req: NextRequest) {
+  // Unassign a reviewer from a proposal
+  const session = await getServerSession();
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(session.user.roles as string[]).includes("SRC_CHAIR"))
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const { assignmentId } = await req.json();
+  if (!assignmentId)
+    return NextResponse.json(
+      { error: "assignmentId required" },
+      { status: 400 },
+    );
+
+  const assignment = await prisma.reviewAssignment.findUnique({
+    where: { id: assignmentId },
+    include: { proposal: true },
+  });
+  if (!assignment)
+    return NextResponse.json(
+      { error: "Assignment not found" },
+      { status: 404 },
+    );
+
+  if (["FINAL_ACCEPTED", "FINAL_REJECTED"].includes(assignment.proposal.status))
+    return NextResponse.json(
+      { error: "Cannot reassign after final decision" },
+      { status: 400 },
+    );
+
+  await prisma.reviewAssignment.update({
+    where: { id: assignmentId },
+    data: { assignmentRemovedAt: new Date() },
+  });
+
+  // Optionally update proposal status back if needed
+  const remaining = await prisma.reviewAssignment.count({
+    where: { proposalId: assignment.proposalId, assignmentRemovedAt: null },
+  });
+  if (
+    remaining === 0 &&
+    assignment.proposal.status === "UNDER_STAGE_1_REVIEW"
+  ) {
+    await prisma.proposal.update({
+      where: { id: assignment.proposalId },
+      data: { status: "SUBMITTED" },
+    });
+  }
+
+  await log(session.user.id, "REVIEWER_UNASSIGNED", assignment.proposalId, {
+    assignmentId,
+  });
+  return NextResponse.json({ message: "Reviewer unassigned" });
 }
 
 // import { NextRequest, NextResponse } from "next/server";

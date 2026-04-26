@@ -115,7 +115,7 @@ const STATUS_LABELS: Record<string, string> = {
   UNDER_STAGE_1_REVIEW: "Under Stage 1 Review",
   STAGE_1_REJECTED: "Stage 1 Rejected",
   ACCEPTED__NO_CORRECTIONS: "Accepted (No Corrections)",
-  TENTATIVELY_ACCEPTED: "Tentatively Accepted",
+  // TENTATIVELY_ACCEPTED: "Tentatively Accepted",
   REVISION_REQUESTED: "Revision Requested",
   REVISED_PROPOSAL_SUBMITTED: "Revised Proposal Submitted",
   UNDER_STAGE_2_REVIEW: "Under Stage 2 Review",
@@ -128,7 +128,7 @@ const STATUS_CLASSNAMES: Record<string, string> = {
   UNDER_STAGE_1_REVIEW: "bg-yellow-50 text-yellow-700 border-yellow-200",
   STAGE_1_REJECTED: "bg-red-50 text-red-700 border-red-200",
   ACCEPTED__NO_CORRECTIONS: "bg-green-50 text-green-700 border-green-200",
-  TENTATIVELY_ACCEPTED: "bg-orange-50 text-orange-700 border-orange-200",
+  // TENTATIVELY_ACCEPTED: "bg-orange-50 text-orange-700 border-orange-200",
   REVISION_REQUESTED: "bg-orange-50 text-orange-700 border-orange-200",
   REVISED_PROPOSAL_SUBMITTED: "bg-purple-50 text-purple-700 border-purple-200",
   UNDER_STAGE_2_REVIEW: "bg-indigo-50 text-indigo-700 border-indigo-200",
@@ -978,7 +978,8 @@ export default function AdminProposalDetailPage() {
             </Card>
           )}
 
-          {p.status === "TENTATIVELY_ACCEPTED" && (
+          {/* {p.status === "TENTATIVELY_ACCEPTED" && ( */}
+          {p.status === "REVISION_REQUESTED" && (
             <Card className="border-orange-200 bg-orange-50/40">
               <CardHeader>
                 <CardTitle>Request revision from PI</CardTitle>

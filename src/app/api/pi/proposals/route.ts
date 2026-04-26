@@ -30,7 +30,8 @@ export async function POST(req: NextRequest) {
     const piName = formData.get("piName")?.toString()?.trim() ?? "";
     const piEmail = formData.get("piEmail")?.toString()?.trim() ?? "";
     const piDepartment = formData.get("piDepartment")?.toString()?.trim() ?? "";
-    const cycleId = formData.get("cycleId")?.toString()?.trim() ?? "";
+    // const cycleId = formData.get("cycleId")?.toString()?.trim() ?? "";
+    let cycleId = formData.get("cycleId")?.toString()?.trim() ?? "";
 
     const fundRequestedRaw =
       formData.get("fundRequested")?.toString()?.trim() ?? "";
@@ -58,16 +59,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cycle = await prisma.grantCycle.findUnique({
-      where: { id: cycleId },
-    });
+    // const cycle = await prisma.grantCycle.findUnique({
+    //   where: { id: cycleId },
+    // });
+
+    // if (!cycle) {
+    //   return NextResponse.json(
+    //     { error: "Grant cycle not found" },
+    //     { status: 404 },
+    //   );
+    // }
+
+    if (!title || !piName || !piEmail || !piDepartment) {
+      return NextResponse.json(
+        { error: "Missing required fields" },
+        { status: 400 },
+      );
+    }
+
+    let cycle;
+    if (cycleId) {
+      cycle = await prisma.grantCycle.findUnique({ where: { id: cycleId } });
+    } else {
+      // Auto-resolve: use the only active cycle
+      cycle = await prisma.grantCycle.findFirst({ where: { isActive: true } });
+    }
 
     if (!cycle) {
       return NextResponse.json(
-        { error: "Grant cycle not found" },
-        { status: 404 },
+        { error: "No active grant cycle found. Submissions are not open." },
+        { status: 400 },
       );
     }
+
+    cycleId = cycle.id;
 
     if (isPI && !cycle.allowPI && !isChair) {
       return NextResponse.json(
@@ -103,8 +128,7 @@ export async function POST(req: NextRequest) {
       { key: "grantTemplate" },
       { key: "supplementary", multiple: true },
     ]);
-    if (sizeErr)
-      return NextResponse.json({ error: sizeErr }, { status: 400 });
+    if (sizeErr) return NextResponse.json({ error: sizeErr }, { status: 400 });
 
     const proposal = await prisma.proposal.create({
       data: {
@@ -161,9 +185,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       message:
-        status === ProposalStatus.DRAFT
-          ? "Draft saved"
-          : "Proposal submitted",
+        status === ProposalStatus.DRAFT ? "Draft saved" : "Proposal submitted",
       proposalId: proposal.id,
       proposalCode: proposal.proposalCode,
       status,

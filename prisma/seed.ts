@@ -3,10 +3,8 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
 async function main() {
-  const adminEmail =
-    process.env.SEED_ADMIN_EMAIL?.trim() || "admin@nsu.edu";
-  const adminPassword =
-    process.env.SEED_ADMIN_PASSWORD?.trim() || "1111111.";
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim() || "admin@nsu.edu";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim() || "1111111.";
 
   await prisma.user.deleteMany({ where: { email: adminEmail } });
 

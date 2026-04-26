@@ -22,7 +22,7 @@ const EMPTY_FORM = {
 export default function NewProposalPage() {
   const router = useRouter();
 
-  const [cycles, setCycles] = useState<Cycle[]>([]);
+  // const [cycles, setCycles] = useState<Cycle[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
 
   const [fullProposal, setFullProposal] = useState<File | null>(null);
@@ -33,18 +33,65 @@ export default function NewProposalPage() {
   const [errMsg, setErrMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const [activeCycle, setActiveCycle] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+  const [noCycleError, setNoCycleError] = useState(false);
+
   useEffect(() => {
     fetch("/api/admin/grant-cycle")
       .then((r) => r.json())
-      .then((d) => setCycles(d.cycles ?? []));
+      .then((d) => {
+        const active = (d.cycles ?? []).find((c: any) => c.isActive);
+        if (active) {
+          setActiveCycle(active);
+          setField("cycleId", active.id); // auto-fill hidden field
+        } else {
+          setNoCycleError(true);
+        }
+      });
   }, []);
+
+  // useEffect(() => {
+  //   fetch("/api/me")
+  //     .then((r) => r.json())
+  //     .then((user) => {
+  //       setForm((prev) => ({
+  //         ...prev,
+  //         piName: user.name ?? "",
+  //         piEmail: user.email ?? "",
+  //         piDepartment: user.department ?? "",
+  //       }));
+  //     });
+  // }, []);
+  // Auto-fill PI info from logged-in user — add this useEffect
+  useEffect(() => {
+    fetch("/api/me")
+      .then((r) => r.json())
+      .then((user) => {
+        setForm((prev) => ({
+          ...prev,
+          piName: prev.piName || user.name || "",
+          piEmail: prev.piEmail || user.email || "",
+          piDepartment: prev.piDepartment || user.department || "",
+        }));
+      })
+      .catch(() => {}); // Silent fail — fields can still be typed
+  }, []);
+
+  // useEffect(() => {
+  //   fetch("/api/admin/grant-cycle")
+  //     .then((r) => r.json())
+  //     .then((d) => setCycles(d.cycles ?? []));
+  // }, []);
 
   const submitValidationError = useMemo(() => {
     if (!form.title.trim()) return "Proposal title is required.";
-    if (!form.piName.trim()) return "PI name is required.";
-    if (!form.piEmail.trim()) return "PI email is required.";
-    if (!form.piDepartment.trim()) return "Department is required.";
-    if (!form.cycleId) return "Please select a grant cycle.";
+    // if (!form.piName.trim()) return "PI name is required.";
+    // if (!form.piEmail.trim()) return "PI email is required.";
+    // if (!form.piDepartment.trim()) return "Department is required.";
+    // if (!form.cycleId) return "Please select a grant cycle.";
 
     if (form.fundRequested && Number(form.fundRequested) < 0) {
       return "Fund requested cannot be negative.";
@@ -55,7 +102,7 @@ export default function NewProposalPage() {
 
   const draftValidationError = useMemo(() => {
     if (!form.title.trim()) return "Draft requires at least a proposal title.";
-    if (!form.cycleId) return "Draft requires a selected grant cycle.";
+    // if (!form.cycleId) return "Draft requires a selected grant cycle.";
     return "";
   }, [form]);
 
@@ -116,9 +163,10 @@ export default function NewProposalPage() {
         <h1 className="text-3xl font-bold tracking-tight text-[#061742] dark:text-white">
           Submit New Proposal
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Complete the proposal details, select a grant cycle, and upload the required documents.
-          You can create as many separate proposals as you need (each has its own code and files).
+        <p className="text-muted-foreground text-sm">
+          Complete the proposal details, select a grant cycle, and upload the
+          required documents. You can create as many separate proposals as you
+          need (each has its own code and files).
         </p>
       </div>
 
@@ -134,12 +182,12 @@ export default function NewProposalPage() {
         </div>
       )}
 
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
+      <section className="bg-card rounded-xl border p-6 shadow-sm">
         <div className="mb-5">
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-foreground text-lg font-semibold">
             Proposal Metadata
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground text-sm">
             Basic information about the proposal and the selected funding cycle.
           </p>
         </div>
@@ -150,15 +198,28 @@ export default function NewProposalPage() {
               value={form.title}
               onChange={(e) => setField("title", e.target.value)}
               placeholder="Enter proposal title"
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
-
-          <Field label="Grant Cycle *">
+          {noCycleError && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              No active grant cycle. Proposals cannot be submitted at this time.
+              Please contact the SRC Chair.
+            </div>
+          )}
+          {activeCycle && (
+            <Field label="Grant Cycle">
+              <div className="border-input bg-muted text-foreground h-11 w-full rounded-md border px-3 py-2 text-sm">
+                {activeCycle.title}{" "}
+                <span className="text-xs text-green-700">(Active)</span>
+              </div>
+            </Field>
+          )}
+          {/* <Field label="Grant Cycle *">
             <select
               value={form.cycleId}
               onChange={(e) => setField("cycleId", e.target.value)}
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             >
               <option value="">Select cycle</option>
               {cycles.map((c) => (
@@ -167,7 +228,7 @@ export default function NewProposalPage() {
                 </option>
               ))}
             </select>
-          </Field>
+          </Field> */}
 
           <Field label="Fund Requested (BDT)">
             <input
@@ -176,29 +237,30 @@ export default function NewProposalPage() {
               value={form.fundRequested}
               onChange={(e) => setField("fundRequested", e.target.value)}
               placeholder="e.g. 250000"
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
         </div>
       </section>
 
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
+      <section className="bg-card rounded-xl border p-6 shadow-sm">
         <div className="mb-5">
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-foreground text-lg font-semibold">
             Principal Investigator Details
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Information about the principal investigator responsible for the proposal.
+          <p className="text-muted-foreground text-sm">
+            Information about the principal investigator responsible for the
+            proposal.
           </p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="PI Name *">
+          {/* <Field label="PI Name *">
             <input
               value={form.piName}
               onChange={(e) => setField("piName", e.target.value)}
               placeholder="Enter PI full name"
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
 
@@ -208,7 +270,7 @@ export default function NewProposalPage() {
               value={form.piEmail}
               onChange={(e) => setField("piEmail", e.target.value)}
               placeholder="Enter PI email"
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
 
@@ -217,8 +279,52 @@ export default function NewProposalPage() {
               value={form.piDepartment}
               onChange={(e) => setField("piDepartment", e.target.value)}
               placeholder="Enter department"
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
+          </Field> */}
+          <Field label="PI Name">
+            <input
+              value={form.piName}
+              readOnly
+              className="border-input bg-muted text-foreground h-11 w-full cursor-not-allowed rounded-md border px-3 text-sm opacity-75"
+            />
+            <p className="text-muted-foreground text-xs">
+              To change, update your{" "}
+              <a href="/profile" className="underline">
+                profile
+              </a>
+              .
+            </p>
+          </Field>
+
+          <Field label="PI Email">
+            <input
+              value={form.piEmail}
+              readOnly
+              className="border-input bg-muted text-foreground h-11 w-full cursor-not-allowed rounded-md border px-3 text-sm opacity-75"
+            />
+            <p className="text-muted-foreground text-xs">
+              To change, update your{" "}
+              <a href="/profile" className="underline">
+                profile
+              </a>
+              .
+            </p>
+          </Field>
+
+          <Field label="PI Department">
+            <input
+              value={form.piDepartment}
+              readOnly
+              className="border-input bg-muted text-foreground h-11 w-full cursor-not-allowed rounded-md border px-3 text-sm opacity-75"
+            />
+            <p className="text-muted-foreground text-xs">
+              To change, update your{" "}
+              <a href="/profile" className="underline">
+                profile
+              </a>
+              .
+            </p>
           </Field>
 
           <Field label="Co-Investigators (comma-separated)">
@@ -226,19 +332,20 @@ export default function NewProposalPage() {
               value={form.coInvestigators}
               onChange={(e) => setField("coInvestigators", e.target.value)}
               placeholder="e.g. Dr. A, Dr. B"
-              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm text-foreground"
+              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
           </Field>
         </div>
       </section>
 
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
+      <section className="bg-card rounded-xl border p-6 shadow-sm">
         <div className="mb-5">
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-foreground text-lg font-semibold">
             Supporting Documents
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Upload the main proposal file and any required grant template document.
+          <p className="text-muted-foreground text-sm">
+            Upload the main proposal file and any required grant template
+            document.
           </p>
         </div>
 
@@ -261,11 +368,14 @@ export default function NewProposalPage() {
         </div>
 
         <div className="mt-6 rounded-lg border border-dashed p-4">
-          <h3 className="font-medium text-foreground">Supplementary documents</h3>
+          <h3 className="text-foreground font-medium">
+            Supplementary documents
+          </h3>
           <p className="text-muted-foreground mt-1 text-xs">
-            Optional — add as many supporting files as you need (PDF, Word, etc.).
+            Optional — add as many supporting files as you need (PDF, Word,
+            etc.).
           </p>
-          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium">
+          <label className="border-border bg-background mt-3 inline-flex cursor-pointer items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium">
             <FileText className="size-4" />
             Choose files
             <input
@@ -279,7 +389,7 @@ export default function NewProposalPage() {
             />
           </label>
           {supplementary.length > 0 && (
-            <ul className="mt-2 text-sm text-muted-foreground">
+            <ul className="text-muted-foreground mt-2 text-sm">
               {supplementary.map((f) => (
                 <li key={f.name + f.lastModified}>{f.name}</li>
               ))}
@@ -292,7 +402,7 @@ export default function NewProposalPage() {
         <button
           onClick={() => handleSave("DRAFT")}
           disabled={submitting}
-          className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-background px-5 text-sm font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
+          className="border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground inline-flex h-11 items-center justify-center rounded-md border px-5 text-sm font-medium transition disabled:opacity-50"
         >
           {submitting ? "Saving..." : "Save as Draft"}
         </button>
@@ -300,7 +410,7 @@ export default function NewProposalPage() {
         <button
           onClick={() => handleSave("SUBMITTED")}
           disabled={submitting}
-          className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-medium shadow-sm transition disabled:opacity-50"
         >
           {submitting ? "Submitting..." : "Submit Proposal"}
         </button>
@@ -308,7 +418,7 @@ export default function NewProposalPage() {
         <button
           type="button"
           onClick={() => router.push("/pi/dashboard")}
-          className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-background px-5 text-sm font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground"
+          className="border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground inline-flex h-11 items-center justify-center rounded-md border px-5 text-sm font-medium transition"
         >
           Cancel
         </button>
@@ -328,7 +438,7 @@ function Field({
 }) {
   return (
     <div className={`space-y-1.5 ${span}`}>
-      <label className="text-sm font-medium text-foreground">{label}</label>
+      <label className="text-foreground text-sm font-medium">{label}</label>
       {children}
     </div>
   );
@@ -350,16 +460,16 @@ function UploadField({
   return (
     <div className="rounded-lg border border-dashed p-4">
       <div className="mb-3 flex items-start gap-3">
-        <div className="rounded-md border bg-background p-2">
-          <UploadCloud className="size-5 text-muted-foreground" />
+        <div className="bg-background rounded-md border p-2">
+          <UploadCloud className="text-muted-foreground size-5" />
         </div>
         <div>
-          <h3 className="font-medium text-foreground">{title}</h3>
-          <p className="text-xs text-muted-foreground">{subtitle}</p>
+          <h3 className="text-foreground font-medium">{title}</h3>
+          <p className="text-muted-foreground text-xs">{subtitle}</p>
         </div>
       </div>
 
-      <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent hover:text-accent-foreground">
+      <label className="border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground inline-flex cursor-pointer items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition">
         <FileText className="size-4" />
         Choose File
         <input
@@ -370,7 +480,7 @@ function UploadField({
         />
       </label>
 
-      <p className="mt-3 text-sm text-muted-foreground">
+      <p className="text-muted-foreground mt-3 text-sm">
         {file ? file.name : "No file selected"}
       </p>
     </div>

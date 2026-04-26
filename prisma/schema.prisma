@@ -29,7 +29,7 @@ enum ProposalStatus {
   UNDER_STAGE_1_REVIEW
   STAGE_1_REJECTED
   ACCEPTED__NO_CORRECTIONS
-  TENTATIVELY_ACCEPTED
+  // TENTATIVELY_ACCEPTED
   REVISION_REQUESTED
   REVISED_PROPOSAL_SUBMITTED
   UNDER_STAGE_2_REVIEW
@@ -218,9 +218,9 @@ model GrantCycle {
   submissionClose DateTime?
 
   stage1Start DateTime?
-  stage2Start DateTime?
   stage1End   DateTime?
-  stage2End   DateTime?
+  stage2Start DateTime
+  stage2End   DateTime
 
   // Constraints
   revisionWindowDays  Int   @default(7)
@@ -305,13 +305,35 @@ model Proposal {
   @@index([piProfileId])
 }
 
+// model File {
+//   id   String @id @default(uuid())
+//   name String // Original filename
+//   url  String // Path in your storage (e.g., S3 or local /uploads)
+//   type FileType
+//   size Int @default(0)
+//   data Bytes?
+
+//   proposalId String
+//   proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+//   createdAt DateTime @default(now())
+
+//   isDeleted       Boolean   @default(false)
+//   deletedAt       DateTime?
+//   deletedByUserId String?
+//   deletedByUser   User?     @relation("FileDeletedBy", fields: [deletedByUserId], references: [id])
+
+//   @@index([proposalId])
+// }
+
 model File {
   id   String @id @default(uuid())
-  name String // Original filename
-  url  String // Path in your storage (e.g., S3 or local /uploads)
+  name String
+  url  String
   type FileType
   size Int @default(0)
   data Bytes?
+  version Int @default(1)
 
   proposalId String
   proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
@@ -366,6 +388,19 @@ model Stage1Review {
   submittedAt DateTime?
 }
 
+// model Stage2Review {
+//   id           String           @id @default(cuid())
+//   assignmentId String           @unique
+//   assignment   ReviewAssignment @relation(fields: [assignmentId], references: [id])
+
+//   status ReviewStatus @default(ASSIGNED)
+//   comments String? @db.Text
+
+//   concernsAddressed RevisionAssessment?
+//   recommendation    FinalRecommendation?
+//   revisedScore      Float?
+//   submittedAt       DateTime?
+// }
 model Stage2Review {
   id           String           @id @default(cuid())
   assignmentId String           @unique
@@ -376,6 +411,8 @@ model Stage2Review {
 
   concernsAddressed RevisionAssessment?
   recommendation    FinalRecommendation?
+
+  originalScore     Float?
   revisedScore      Float?
   submittedAt       DateTime?
 }

@@ -36,7 +36,7 @@ export default function SelectRolePage() {
 
         // ✅ If only one role → skip selection
         if (userRoles.length === 1) {
-          setLoading(false);
+          // setLoading(false);
           handleRoleSelect(userRoles[0]);
           return;
         }
@@ -52,30 +52,57 @@ export default function SelectRolePage() {
     fetchRoles();
   }, [router]);
 
-  function handleRoleSelect(role: Role) {
-    // ✅ Store active role in cookie
-    document.cookie = `activeRole=${role}; path=/; SameSite=Lax`;
+  // function handleRoleSelect(role: Role) {
+  //   // ✅ Store active role in cookie
+  //   document.cookie = `activeRole=${role}; path=/; SameSite=Lax`;
 
-    const safeRedirect = redirect && redirect.startsWith("/") && redirect !== "/" ? redirect : null;
+  //   const safeRedirect = redirect && redirect.startsWith("/") && redirect !== "/" ? redirect : null;
+
+  //   if (safeRedirect) {
+  //     router.push(safeRedirect);
+  //     return;
+  //   }
+
+  //   // ✅ Redirect based on role
+  //   switch (role) {
+  //     case "SRC_CHAIR":
+  //       router.push("/admin/dashboard");
+  //       break;
+  //     case "REVIEWER":
+  //       router.push("/reviewer/dashboard");
+  //       break;
+  //     case "PI":
+  //       router.push("/pi/dashboard");
+  //       break;
+  //     default:
+  //       router.push("/unauthorized");
+  //   }
+  // }
+  function handleRoleSelect(role: Role) {
+    document.cookie = `activeRole=${role}; path=/; max-age=86400; SameSite=Lax`;
+
+    const safeRedirect =
+      redirect && redirect.startsWith("/") && redirect !== "/"
+        ? redirect
+        : null;
 
     if (safeRedirect) {
-      router.push(safeRedirect);
+      window.location.href = safeRedirect;
       return;
     }
 
-    // ✅ Redirect based on role
     switch (role) {
       case "SRC_CHAIR":
-        router.push("/admin/dashboard");
+        window.location.href = "/admin/dashboard";
         break;
       case "REVIEWER":
-        router.push("/reviewer/dashboard");
+        window.location.href = "/reviewer/dashboard";
         break;
       case "PI":
-        router.push("/pi/dashboard");
+        window.location.href = "/pi/dashboard";
         break;
       default:
-        router.push("/unauthorized");
+        window.location.href = "/unauthorized";
     }
   }
 

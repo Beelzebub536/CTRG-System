@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { WithdrawButton } from "./withdraw-button";
 
 const STATUS_STYLES: Record<string, string> = {
   DRAFT: "bg-gray-100 text-gray-700 dark:bg-gray-500/15 dark:text-gray-300",
@@ -11,8 +12,7 @@ const STATUS_STYLES: Record<string, string> = {
     "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
   FINAL_ACCEPTED:
     "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300",
-  FINAL_REJECTED:
-    "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+  FINAL_REJECTED: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300",
 };
 
 export default function PIProposalDetailPage() {
@@ -34,21 +34,16 @@ export default function PIProposalDetailPage() {
 
   if (loading)
     return (
-      <main className="p-8 text-center text-muted-foreground">
+      <main className="text-muted-foreground p-8 text-center">
         Loading proposal...
       </main>
     );
 
   if (error)
-    return (
-      <main className="p-8 text-center text-red-600">{error}</main>
-    );
+    return <main className="p-8 text-center text-red-600">{error}</main>;
 
   const p = data?.proposal;
-  if (!p)
-    return (
-      <main className="p-8 text-center">Proposal not found.</main>
-    );
+  if (!p) return <main className="p-8 text-center">Proposal not found.</main>;
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
@@ -56,19 +51,24 @@ export default function PIProposalDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/pi/proposals"
-          className="text-sm text-muted-foreground hover:underline"
+          className="text-muted-foreground text-sm hover:underline"
         >
           ← Back to proposals
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           {(p.status === "DRAFT" || p.status === "SUBMITTED") && (
-            <Link
-              href={`/pi/proposals/${p.id}/edit`}
-              className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
-            >
-              Edit proposal
-            </Link>
+            <>
+              <Link
+                href={`/pi/proposals/${p.id}/edit`}
+                // className="border-border bg-background hover:bg-accent rounded-md border px-3 py-1.5 text-xs font-medium"
+                className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+
+              >
+                Edit proposal
+              </Link>
+              <WithdrawButton proposalId={p.id} />
+            </>
           )}
           <span
             className={`rounded-full px-3 py-1 text-xs font-medium ${
@@ -86,13 +86,13 @@ export default function PIProposalDetailPage() {
         <h1 className="text-3xl font-bold text-[#061742] dark:text-white">
           {p.title}
         </h1>
-        <p className="mt-1 text-xs font-mono text-muted-foreground">
+        <p className="text-muted-foreground mt-1 font-mono text-xs">
           Code: {p.proposalCode}
         </p>
       </div>
 
       {/* INFO CARD */}
-      <div className="grid grid-cols-2 gap-4 rounded-xl border bg-card p-6 text-sm shadow-sm">
+      <div className="bg-card grid grid-cols-2 gap-4 rounded-xl border p-6 text-sm shadow-sm">
         <Info label="PI Name" value={p.piName} />
         <Info label="Department" value={p.piDepartment} />
         <Info label="Email" value={p.piEmail} />
@@ -150,9 +150,9 @@ export default function PIProposalDetailPage() {
 
       {/* FILES */}
       {p.files?.length > 0 && (
-        <div className="rounded-xl border bg-card p-5 shadow-sm">
+        <div className="bg-card rounded-xl border p-5 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-foreground">Uploaded Files</h2>
+            <h2 className="text-foreground font-semibold">Uploaded Files</h2>
             <a
               href={`/api/proposals/${p.id}/files-zip`}
               className="text-xs font-medium text-[#061742] underline underline-offset-4 dark:text-blue-300"
@@ -169,7 +169,7 @@ export default function PIProposalDetailPage() {
               >
                 <div>
                   <span className="font-medium">{f.name}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">
+                  <span className="text-muted-foreground ml-2 text-xs">
                     ({f.type.replace(/_/g, " ")})
                   </span>
                 </div>
@@ -177,7 +177,7 @@ export default function PIProposalDetailPage() {
                 <a
                   href={`/api/files/${f.id}`}
                   target="_blank"
-                  className="inline-flex items-center justify-center rounded-md border px-3 py-1 text-xs hover:bg-accent"
+                  className="hover:bg-accent inline-flex items-center justify-center rounded-md border px-3 py-1 text-xs"
                 >
                   Download
                 </a>
@@ -189,13 +189,10 @@ export default function PIProposalDetailPage() {
 
       {/* STAGE 1 */}
       {p.stage1Decision && (
-        <div className="rounded-xl border bg-card p-5 shadow-sm">
+        <div className="bg-card rounded-xl border p-5 shadow-sm">
           <h2 className="mb-2 font-semibold">Stage 1 Decision</h2>
 
-          <Info
-            label="Decision"
-            value={p.stage1Decision.replace(/_/g, " ")}
-          />
+          <Info label="Decision" value={p.stage1Decision.replace(/_/g, " ")} />
 
           {p.stage1DecisionDate && (
             <Info
@@ -204,9 +201,7 @@ export default function PIProposalDetailPage() {
             />
           )}
 
-          {p.chairRemarks && (
-            <Info label="Comments" value={p.chairRemarks} />
-          )}
+          {p.chairRemarks && <Info label="Comments" value={p.chairRemarks} />}
         </div>
       )}
 
@@ -222,9 +217,7 @@ export default function PIProposalDetailPage() {
           <h2 className="mb-2 font-semibold">Final Decision</h2>
 
           <p className="font-medium">
-            {p.finalDecision === "ACCEPT"
-              ? "✓ Accepted"
-              : "✗ Rejected"}
+            {p.finalDecision === "ACCEPT" ? "✓ Accepted" : "✗ Rejected"}
           </p>
 
           {p.finalGrantAmount && (
@@ -234,9 +227,7 @@ export default function PIProposalDetailPage() {
             />
           )}
 
-          {p.chairRemarks && (
-            <Info label="Remarks" value={p.chairRemarks} />
-          )}
+          {p.chairRemarks && <Info label="Remarks" value={p.chairRemarks} />}
         </div>
       )}
     </main>

@@ -217,7 +217,8 @@ export default function PIProposalsPage() {
                           View Details
                         </Link>
 
-                        {(p.status === "DRAFT" || p.status === "SUBMITTED") && (
+                        {/* {(p.status === "DRAFT" || p.status === "SUBMITTED") && ( */}
+                        {(p.status === "DRAFT") && (
                           <Link
                             href={`/pi/proposals/${p.id}/edit`}
                             className="inline-flex items-center justify-center rounded-md border border-border bg-background px-4 py-2 text-xs font-medium transition hover:bg-accent"
@@ -226,7 +227,7 @@ export default function PIProposalsPage() {
                           </Link>
                         )}
 
-                        {p.status === "REVISION_REQUESTED" && (
+                        {(p.status === "REVISION_REQUESTED" || p.status === "TENTATIVELY_ACCEPTED")&& (
                           <Link
                             href={`/pi/proposals/${p.id}/revise`}
                             className="inline-flex items-center justify-center rounded-md border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-medium text-orange-700 transition hover:bg-orange-100 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20"

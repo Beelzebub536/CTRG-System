@@ -3,6 +3,7 @@ import { UserDropdown } from "@/components/user-dropdown";
 import { getServerSession } from "@/lib/get-session";
 import Image from "next/image";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 function getRoleHome(roles: string[]) {
   if (roles.includes("SRC_CHAIR")) return "/admin/dashboard";
@@ -20,7 +21,7 @@ export async function Navbar() {
   const homeHref = getRoleHome(user.roles);
 
   return (
-    <header className="border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:bg-background/95 dark:supports-[backdrop-filter]:bg-background/80">
+    <header className="dark:bg-background/95 dark:supports-[backdrop-filter]:bg-background/80 border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link href={homeHref} className="flex min-w-0 items-center gap-3">
           <Image
@@ -41,6 +42,15 @@ export async function Navbar() {
         </Link>
 
         <div className="flex items-center gap-2">
+          <Link href={"/select-role"}>
+            <Button
+              type="button"
+              variant="default"
+              className="w-full gap-2"
+            >
+              Switch Role
+            </Button>
+          </Link>
           <ModeToggle />
           <UserDropdown
             user={{

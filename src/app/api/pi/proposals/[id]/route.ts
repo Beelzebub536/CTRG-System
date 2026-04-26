@@ -23,6 +23,7 @@ export async function GET(
     where: { id, isDeleted: false },
     include: {
       cycle: { select: { title: true, revisionWindowDays: true } },
+
       files: {
         where: { isDeleted: false },
         select: {
@@ -31,6 +32,16 @@ export async function GET(
           type: true,
           size: true,
           createdAt: true,
+        },
+      },
+
+      assignments: {
+        where: { assignmentRemovedAt: null },
+        include: {
+          reviewer: { include: { user: { select: { name: true } } } },
+          stage1Review: {
+            select: { status: true, totalScore: true, comments: true },
+          },
         },
       },
     },
@@ -96,8 +107,7 @@ export async function PATCH(
     const piEmail =
       formData.get("piEmail")?.toString()?.trim() ?? proposal.piEmail;
     const piDepartment =
-      formData.get("piDepartment")?.toString()?.trim() ??
-      proposal.piDepartment;
+      formData.get("piDepartment")?.toString()?.trim() ?? proposal.piDepartment;
     const cycleIdRaw = formData.has("cycleId")
       ? (formData.get("cycleId")?.toString()?.trim() ?? "")
       : null;
@@ -138,27 +148,7 @@ export async function PATCH(
       );
     }
 
-    let nextCycleId = proposal.cycleId;
-    if (proposal.status === ProposalStatus.DRAFT && cycleIdRaw && cycleIdRaw.length > 0) {
-      const c = await prisma.grantCycle.findUnique({
-        where: { id: cycleIdRaw },
-      });
-      if (!c)
-        return NextResponse.json(
-          { error: "Grant cycle not found" },
-          { status: 404 },
-        );
-      if (isPI && !c.allowPI && !isChair) {
-        return NextResponse.json(
-          {
-            error:
-              "This cycle does not allow PI self-service submissions. Contact the SRC Chair.",
-          },
-          { status: 403 },
-        );
-      }
-      nextCycleId = cycleIdRaw;
-    }
+    const nextCycleId = proposal.cycleId;
 
     let nextStatus = proposal.status;
     if (proposal.status === ProposalStatus.DRAFT && wantsSubmit) {
@@ -187,13 +177,19 @@ export async function PATCH(
       proposal.status === ProposalStatus.DRAFT &&
       nextStatus === ProposalStatus.SUBMITTED;
     if (newlySubmitting) {
-      if (cycleForWindow.submissionClose && now > cycleForWindow.submissionClose) {
+      if (
+        cycleForWindow.submissionClose &&
+        now > cycleForWindow.submissionClose
+      ) {
         return NextResponse.json(
           { error: "Submission window closed" },
           { status: 400 },
         );
       }
-      if (cycleForWindow.submissionOpen && now < cycleForWindow.submissionOpen) {
+      if (
+        cycleForWindow.submissionOpen &&
+        now < cycleForWindow.submissionOpen
+      ) {
         return NextResponse.json(
           { error: "Submission window not open yet" },
           { status: 400 },
@@ -207,8 +203,7 @@ export async function PATCH(
       { key: "grantTemplate" },
       { key: "supplementary", multiple: true },
     ]);
-    if (sizeErr)
-      return NextResponse.json({ error: sizeErr }, { status: 400 });
+    if (sizeErr) return NextResponse.json({ error: sizeErr }, { status: 400 });
 
     await prisma.proposal.update({
       where: { id },
@@ -226,12 +221,7 @@ export async function PATCH(
 
     const full = formData.get("fullProposal");
     if (full instanceof File && full.size > 0) {
-      await replaceProposalFileOfType(
-        id,
-        FileType.FULL_PROPOSAL,
-        full,
-        limit,
-      );
+      await replaceProposalFileOfType(id, FileType.FULL_PROPOSAL, full, limit);
     }
 
     const grant = formData.get("grantTemplate");
@@ -273,12 +263,11 @@ export async function PATCH(
       throw e;
     }
 
-    const logAction =
-      newlySubmitting
-        ? "PROPOSAL_SUBMITTED"
-        : nextStatus === ProposalStatus.DRAFT
-          ? "PROPOSAL_DRAFT_UPDATED"
-          : "PROPOSAL_UPDATED";
+    const logAction = newlySubmitting
+      ? "PROPOSAL_SUBMITTED"
+      : nextStatus === ProposalStatus.DRAFT
+        ? "PROPOSAL_DRAFT_UPDATED"
+        : "PROPOSAL_UPDATED";
 
     await log(session.user.id, logAction, id, {
       title,
@@ -296,4 +285,43 @@ export async function PATCH(
       { status: 500 },
     );
   }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const session = await getServerSession();
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = await context.params;
+
+  const proposal = await prisma.proposal.findUnique({
+    where: { id, isDeleted: false },
+    select: { piProfileId: true, status: true },
+  });
+  if (!proposal)
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (proposal.piProfileId !== session.user.id)
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  // Only allow withdrawal of DRAFT or SUBMITTED proposals
+  const withdrawableStatuses = ["DRAFT", "SUBMITTED"];
+  if (!withdrawableStatuses.includes(proposal.status))
+    return NextResponse.json(
+      { error: "Only DRAFT or SUBMITTED proposals can be withdrawn." },
+      { status: 400 },
+    );
+
+  await prisma.proposal.update({
+    where: { id },
+    data: {
+      isDeleted: true,
+      deletedAt: new Date(),
+      deletedByUserId: session.user.id,
+    },
+  });
+
+  await log(session.user.id, "PROPOSAL_WITHDRAWN_BY_PI", id, {});
+  return NextResponse.json({ message: "Proposal withdrawn successfully." });
 }

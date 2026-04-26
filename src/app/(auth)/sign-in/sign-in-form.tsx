@@ -54,8 +54,11 @@ function getRolePath(role: string): string {
 }
 
 // Helper – writes the activeRole cookie so the middleware can gate routes
+// function setActiveRoleCookie(role: string) {
+//   document.cookie = `activeRole=${role}; path=/; SameSite=Lax`;
+// }
 function setActiveRoleCookie(role: string) {
-  document.cookie = `activeRole=${role}; path=/; SameSite=Lax`;
+  document.cookie = `activeRole=${role}; path=/; max-age=86400; SameSite=Lax`;
 }
 
 export function SignInForm() {
@@ -105,7 +108,8 @@ export function SignInForm() {
       // ✅ FIX: set cookie before redirect so middleware passes the request
       setActiveRoleCookie(roles[0]);
       toast.success("Signed in successfully.");
-      router.push(safeRedirect ?? getRolePath(roles[0]));
+      // router.push(safeRedirect ?? getRolePath(roles[0]));
+      window.location.href = safeRedirect ?? getRolePath(roles[0]);
       // router.push(callbackUrl ?? getRolePath(roles[0]));
     } else {
       toast.success("Signed in successfully.");
