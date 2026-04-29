@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { auth } from "./lib/auth";
 
 function hasSessionCookie(req: NextRequest): boolean {
   const names = [
@@ -20,7 +19,8 @@ export async function middleware(req: NextRequest) {
   if (!hasSessionCookie(req)) {
     const signIn = new URL("/sign-in", req.url);
     signIn.searchParams.set(
-      "callbackUrl",
+      // "callbackUrl",
+      "redirectUrl",
       `${url}${req.nextUrl.search}`,
     );
     return NextResponse.redirect(signIn);

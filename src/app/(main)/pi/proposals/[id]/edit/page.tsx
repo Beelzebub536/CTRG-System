@@ -62,19 +62,18 @@ export default function EditProposalPage() {
       .then((d) => setCycles(d.cycles ?? []));
   }, []);
 
-  // Add near the top of the component:
-  useEffect(() => {
-    fetch("/api/me")
-      .then((r) => r.json())
-      .then((user) => {
-        setForm((prev) => ({
-          ...prev,
-          piName: user.name ?? "",
-          piEmail: user.email ?? "",
-          piDepartment: user.department ?? "",
-        }));
-      });
-  }, []);
+  // useEffect(() => {
+  //   fetch("/api/me")
+  //     .then((r) => r.json())
+  //     .then((user) => {
+  //       setForm((prev) => ({
+  //         ...prev,
+  //         piName: user.name ?? "",
+  //         piEmail: user.email ?? "",
+  //         piDepartment: user.department ?? "",
+  //       }));
+  //     });
+  // }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -296,28 +295,6 @@ export default function EditProposalPage() {
           Principal Investigator
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
-          {/* <Field label="PI Name *">
-            <input
-              value={form.piName}
-              onChange={(e) => setField("piName", e.target.value)}
-              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
-            />
-          </Field>
-          <Field label="PI Email *">
-            <input
-              type="email"
-              value={form.piEmail}
-              onChange={(e) => setField("piEmail", e.target.value)}
-              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
-            />
-          </Field>
-          <Field label="Department *">
-            <input
-              value={form.piDepartment}
-              onChange={(e) => setField("piDepartment", e.target.value)}
-              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
-            />
-          </Field> */}
           <Field label="PI Name">
             <input
               value={form.piName}

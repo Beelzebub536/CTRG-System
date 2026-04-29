@@ -6,7 +6,28 @@ export async function GET(req: NextRequest) {
   const session = await getServerSession();
   if (!session)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json({ ...session.user });
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      department: true,
+      // roles: true,
+      roles: {
+        select: {
+          role: true,
+        }
+      },
+    },
+  });
+
+  // return NextResponse.json(user);
+  return NextResponse.json({
+    ...user,
+    roles: user?.roles.map((r:{role: string})=>r.role)??[],
+  });
 }
 
 export async function POST(req: NextRequest) {

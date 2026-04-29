@@ -57,18 +57,17 @@ export default function PIProposalDetailPage() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(p.status === "DRAFT" || p.status === "SUBMITTED") && (
-            <>
+          {(p.status === "DRAFT") && (
               <Link
                 href={`/pi/proposals/${p.id}/edit`}
                 // className="border-border bg-background hover:bg-accent rounded-md border px-3 py-1.5 text-xs font-medium"
-                className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
-
+                className="border-border bg-background hover:bg-accent rounded-md border px-3 py-1.5 text-xs font-medium"
               >
                 Edit proposal
               </Link>
+          )}
+          {(p.status === "DRAFT" || p.status === "SUBMITTED") && (
               <WithdrawButton proposalId={p.id} />
-            </>
           )}
           <span
             className={`rounded-full px-3 py-1 text-xs font-medium ${

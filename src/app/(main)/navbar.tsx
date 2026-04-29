@@ -42,15 +42,13 @@ export async function Navbar() {
         </Link>
 
         <div className="flex items-center gap-2">
-          <Link href={"/select-role"}>
-            <Button
-              type="button"
-              variant="default"
-              className="w-full gap-2"
-            >
-              Switch Role
-            </Button>
-          </Link>
+          {user.roles.length > 1 && (
+            <Link href={"/select-role"}>
+              <Button type="button" variant="default" className="w-full gap-2">
+                Switch Role
+              </Button>
+            </Link>
+          )}
           <ModeToggle />
           <UserDropdown
             user={{

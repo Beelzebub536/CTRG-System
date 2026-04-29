@@ -17,6 +17,7 @@ export function WithdrawButton({ proposalId }: { proposalId: string }) {
     setLoading(false);
     if (res.ok) {
       router.push("/pi/proposals");
+      router.refresh();
     } else {
       alert(d.error ?? "Failed to withdraw");
     }

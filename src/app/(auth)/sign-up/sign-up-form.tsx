@@ -224,7 +224,7 @@ export function SignUpForm() {
                 <FormItem>
                   <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} />
+                    <Input placeholder="John Snow" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

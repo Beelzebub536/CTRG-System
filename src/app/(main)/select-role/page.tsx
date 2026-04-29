@@ -26,7 +26,6 @@ export default function SelectRolePage() {
         }
 
         const data = await res.json();
-
         const userRoles: Role[] = data.roles;
 
         if (!userRoles || userRoles.length === 0) {
@@ -34,9 +33,7 @@ export default function SelectRolePage() {
           return;
         }
 
-        // ✅ If only one role → skip selection
         if (userRoles.length === 1) {
-          // setLoading(false);
           handleRoleSelect(userRoles[0]);
           return;
         }
@@ -52,32 +49,6 @@ export default function SelectRolePage() {
     fetchRoles();
   }, [router]);
 
-  // function handleRoleSelect(role: Role) {
-  //   // ✅ Store active role in cookie
-  //   document.cookie = `activeRole=${role}; path=/; SameSite=Lax`;
-
-  //   const safeRedirect = redirect && redirect.startsWith("/") && redirect !== "/" ? redirect : null;
-
-  //   if (safeRedirect) {
-  //     router.push(safeRedirect);
-  //     return;
-  //   }
-
-  //   // ✅ Redirect based on role
-  //   switch (role) {
-  //     case "SRC_CHAIR":
-  //       router.push("/admin/dashboard");
-  //       break;
-  //     case "REVIEWER":
-  //       router.push("/reviewer/dashboard");
-  //       break;
-  //     case "PI":
-  //       router.push("/pi/dashboard");
-  //       break;
-  //     default:
-  //       router.push("/unauthorized");
-  //   }
-  // }
   function handleRoleSelect(role: Role) {
     document.cookie = `activeRole=${role}; path=/; max-age=86400; SameSite=Lax`;
 

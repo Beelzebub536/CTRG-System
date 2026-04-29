@@ -14,6 +14,7 @@ import { CalendarDaysIcon, MailIcon, ShieldIcon, UserIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { unauthorized } from "next/navigation";
+import { cookies } from "next/headers";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -24,6 +25,10 @@ export default async function DashboardPage() {
   const user = session?.user as ExtendedUser;
   if (!user) unauthorized();
 
+  const activeRole = (await cookies()).get("activeRole")?.value;
+  const validRole = user.roles?.includes(activeRole ?? "") ? activeRole : null;
+  console.log(validRole);
+  
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-12">
       <div className="space-y-6">
@@ -34,18 +39,18 @@ export default async function DashboardPage() {
           </p>
         </div>
         {!user.emailVerified && <EmailVerificationAlert />}
-        <ProfileInformation user={user} />
+        <ProfileInformation user={user} activeRole={validRole}/>
       </div>
     </main>
   );
 }
 
-interface ProfileInformationProps{
+interface ProfileInformationProps {
   user: ExtendedUser;
+  activeRole?: string | null;
 }
 
-function ProfileInformation({user}: ProfileInformationProps) {
-
+function ProfileInformation({ user, activeRole }: ProfileInformationProps) {
   return (
     <Card>
       <CardHeader>
@@ -65,12 +70,10 @@ function ProfileInformation({user}: ProfileInformationProps) {
               image={user.image}
               className="size-32 sm:size-24"
             />
-              {user.roles?.map((role: string) => (
-              <Badge key={role}>
-                <ShieldIcon className="size-3" />
-                {role}
-              </Badge>
-            ))}
+            <Badge key={activeRole || "No Role"}>
+              <ShieldIcon className="size-3" />
+              {activeRole ? activeRole.replace(/_/g, " ") : "No Active Role"}
+            </Badge>
           </div>
 
           <div className="flex-1 space-y-4">

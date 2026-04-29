@@ -53,19 +53,6 @@ export default function NewProposalPage() {
       });
   }, []);
 
-  // useEffect(() => {
-  //   fetch("/api/me")
-  //     .then((r) => r.json())
-  //     .then((user) => {
-  //       setForm((prev) => ({
-  //         ...prev,
-  //         piName: user.name ?? "",
-  //         piEmail: user.email ?? "",
-  //         piDepartment: user.department ?? "",
-  //       }));
-  //     });
-  // }, []);
-  // Auto-fill PI info from logged-in user — add this useEffect
   useEffect(() => {
     fetch("/api/me")
       .then((r) => r.json())
@@ -77,28 +64,25 @@ export default function NewProposalPage() {
           piDepartment: prev.piDepartment || user.department || "",
         }));
       })
-      .catch(() => {}); // Silent fail — fields can still be typed
+      .catch(() => {});
   }, []);
-
-  // useEffect(() => {
-  //   fetch("/api/admin/grant-cycle")
-  //     .then((r) => r.json())
-  //     .then((d) => setCycles(d.cycles ?? []));
-  // }, []);
 
   const submitValidationError = useMemo(() => {
     if (!form.title.trim()) return "Proposal title is required.";
-    // if (!form.piName.trim()) return "PI name is required.";
-    // if (!form.piEmail.trim()) return "PI email is required.";
-    // if (!form.piDepartment.trim()) return "Department is required.";
-    // if (!form.cycleId) return "Please select a grant cycle.";
-
     if (form.fundRequested && Number(form.fundRequested) < 0) {
       return "Fund requested cannot be negative.";
     }
 
+    if (!fullProposal) {
+      return "Full research proposal (PDF) is required.";
+    }
+
+    if (!grantTemplate) {
+      return "Research Grant Application Template is required.";
+    }
+
     return "";
-  }, [form]);
+  }, [form, fullProposal, grantTemplate]);
 
   const draftValidationError = useMemo(() => {
     if (!form.title.trim()) return "Draft requires at least a proposal title.";
@@ -197,6 +181,7 @@ export default function NewProposalPage() {
             <input
               value={form.title}
               onChange={(e) => setField("title", e.target.value)}
+              maxLength={1000}
               placeholder="Enter proposal title"
               className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
             />
@@ -215,20 +200,6 @@ export default function NewProposalPage() {
               </div>
             </Field>
           )}
-          {/* <Field label="Grant Cycle *">
-            <select
-              value={form.cycleId}
-              onChange={(e) => setField("cycleId", e.target.value)}
-              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
-            >
-              <option value="">Select cycle</option>
-              {cycles.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-          </Field> */}
 
           <Field label="Fund Requested (BDT)">
             <input
@@ -255,33 +226,6 @@ export default function NewProposalPage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          {/* <Field label="PI Name *">
-            <input
-              value={form.piName}
-              onChange={(e) => setField("piName", e.target.value)}
-              placeholder="Enter PI full name"
-              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
-            />
-          </Field>
-
-          <Field label="PI Email *">
-            <input
-              type="email"
-              value={form.piEmail}
-              onChange={(e) => setField("piEmail", e.target.value)}
-              placeholder="Enter PI email"
-              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
-            />
-          </Field>
-
-          <Field label="Department *">
-            <input
-              value={form.piDepartment}
-              onChange={(e) => setField("piDepartment", e.target.value)}
-              placeholder="Enter department"
-              className="border-input bg-background text-foreground h-11 w-full rounded-md border px-3 text-sm"
-            />
-          </Field> */}
           <Field label="PI Name">
             <input
               value={form.piName}
